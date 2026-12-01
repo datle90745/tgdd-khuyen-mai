@@ -594,6 +594,7 @@ def verify_flash_rows(rows):
         # exact SKU popup in this final pass; the first-pass price is never
         # reused. A matching Windows batch remains a fallback when available.
         needs_exact = (again.get("status") != "active" or not again.get("rrp") or not again.get("red") or
+                       (r.get("rrp") and again.get("rrp") != r.get("rrp")) or
                        (again.get("red") == again.get("rrp") and not again.get("banner") and
                         (r.get("red") or 0) < (r.get("rrp") or 0)))
         if needs_exact:
@@ -1507,7 +1508,7 @@ def scan_one(url, attempts=3, allow_retry_slug=True, allow_hub_fallback=True):
                         return cat_res
                 elif allow_hub_fallback and result.get("pmh", 0) == 0 and not result.get("banner") and result.get("kind") not in ("moi-banner", "banner"):
                     hub_res = fetch_model_from_brand_hub(slug)
-                    if hub_res and hub_res.get("status") == "active" and hub_res.get("pmh", 0) > 0:
+                    if hub_res and hub_res.get("status") == "active" and (hub_res.get("pmh", 0) > 0 or hub_res.get("rrp") != result.get("rrp")):
                         return hub_res
                 result["subs"] = extract_promos(resp.text)
             return result

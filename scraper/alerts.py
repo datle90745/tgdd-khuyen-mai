@@ -52,7 +52,7 @@ def brand_of(model):
         return "APPLE"
     if re.search(r"\b(oppo|reno|find)\b", s):
         return "OPPO"
-    if re.search(r"\b(xiaomi|redmi|poco)\b|^\d{1,2}t", s):
+    if re.search(r"\b(xiaomi|redmi|poco)\b|^\d{1,2}t|^1[789]\s+pro\b", s):
         return "XIAOMI"
     if re.search(r"\bvivo\b|^[yvx]\d{2,3}", s):
         return "VIVO"

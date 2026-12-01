@@ -11,15 +11,15 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <script src="xlsx.full.min.js"></script>
 <script>if(!window.XLSX) document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>');</script>
-<script src="data/data.js?v=sync_20261201_1645"></script>
-<script src="data/scans.js?v=sync_20261201_1645"></script>
-<script src="data/latest.js?v=sync_20261201_1645"></script>
-<script src="data/links.js?v=sync_20261201_1645"></script>
-<script src="data/rises.js?v=sync_20261201_1645"></script>
-<script src="data/fpt.js?v=sync_20261201_1645"></script>
-<script src="data/alerts.js?v=sync_20261201_1645"></script>
-<script src="data/market.js?v=sync_20261201_1645"></script>
-<script src="data/promos.js?v=sync_20261201_1645"></script>
+<script src="data/data.js?v=sync_20261201_1745"></script>
+<script src="data/scans.js?v=sync_20261201_1745"></script>
+<script src="data/latest.js?v=sync_20261201_1745"></script>
+<script src="data/links.js?v=sync_20261201_1745"></script>
+<script src="data/rises.js?v=sync_20261201_1745"></script>
+<script src="data/fpt.js?v=sync_20261201_1745"></script>
+<script src="data/alerts.js?v=sync_20261201_1745"></script>
+<script src="data/market.js?v=sync_20261201_1745"></script>
+<script src="data/promos.js?v=sync_20261201_1745"></script>
 <style>
 :root{
   --bg:#ffffff; --panel:#ffffff; --ink:#172033; --muted:#5d6b82; --line:#d9dfe8; --soft:#f3f5f9;
@@ -353,7 +353,7 @@ pre{background:var(--soft);padding:12px;border-radius:8px;overflow:auto;margin:0
       <span>Ô trống: chưa có dữ liệu</span>
     </div>
     <div style="display:flex;gap:8px;align-items:center">
-      <span class="badge" style="background:#e0e7ff;color:#3730a3;font-weight:700;padding:4px 10px;border-radius:6px;font-size:12px">Khóa 95 SKU Master List</span>
+      <span class="badge" style="background:#e0e7ff;color:#3730a3;font-weight:700;padding:4px 10px;border-radius:6px;font-size:12px">Khóa 102 SKU Master List</span>
       <button class="btn" id="history-xlsx" style="padding:4px 12px">Xuất Excel tab này</button>
     </div>
   </div>
@@ -659,7 +659,7 @@ function inferBrand(str){
   const s = String(str).trim();
   if(/\b(oppo)\b/i.test(s) || /^Reno|^Find|^A\d[xct]/i.test(s)) return "oppo";
   if(/\b(samsung|galaxy)\b/i.test(s) || /^S\d{2}|^A\d{2}|^A0\d|^Z\s*(Flip|Fold)/i.test(s)) return "samsung";
-  if(/\b(xiaomi|redmi)\b/i.test(s) || /^\d{1,2}T/i.test(s)) return "xiaomi";
+  if(/\b(xiaomi|redmi)\b/i.test(s) || /^\d{1,2}T|^1[789]\s+Pro\b/i.test(s)) return "xiaomi";
   if(/\b(vivo)\b/i.test(s) || /^[YV]\d{2}|^X\d{3}/i.test(s)) return "vivo";
   if(/\b(realme)\b/i.test(s) || /^C\d{2,3}/i.test(s)) return "realme";
   if(/\b(iphone|apple)\b/i.test(s)) return "apple";

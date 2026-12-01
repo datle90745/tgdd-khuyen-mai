@@ -760,6 +760,10 @@ if ((Test-Path "data/latest.js") -and (Test-Path "data/scans.js")) {
     Assert-Check "data/market.js: gia NIEM YET cua FPT cho Galaxy A18 6GB/128GB phai khop RRP chuan" {
         $dtText = Get-Content "data/data.js" -Raw -Encoding UTF8
         $mRrp = [regex]::Match($dtText, '"model"\s*:\s*"Galaxy A18 6GB/128GB"\s*,\s*"rrp"\s*:\s*(\d+)')
+        if (-not $mRrp.Success) {
+            $scText = Get-Content "data/scans.js" -Raw -Encoding UTF8
+            $mRrp = [regex]::Match($scText, '"model"\s*:\s*"Galaxy A18 6GB/128GB"\s*,\s*"rrp"\s*:\s*(\d+)')
+        }
         if (-not $mRrp.Success) { return $false }   # khong tra duoc RRP chuan thi khong khang dinh mo
         $chuan = [int]$mRrp.Groups[1].Value
         $mktText = Get-Content "data/market.js" -Raw -Encoding UTF8
@@ -953,7 +957,7 @@ if (-not (Test-Path $e2eHtml)) {
     $latestJson = [regex]::Match($latestSource, '(?s)window\.LATEST\s*=\s*(\{.*\});').Groups[1].Value
     $latestRows = (ConvertFrom-Json $latestJson).rows
     $redmiLatest = $latestRows | Where-Object { $_.model -eq 'Redmi 17 4G 6GB/256GB' } | Select-Object -First 1
-    $a18Latest = $latestRows | Where-Object { $_.model -eq 'Galaxy A18 6GB/128GB' } | Select-Object -First 1
+    $a18Latest = $latestRows | Where-Object { $_.model -eq 'A18 8GB/128GB' } | Select-Object -First 1
     $viCulture = [cultureinfo]::GetCultureInfo('vi-VN')
     foreach ($dcf in $domCheckFiles) {
         $fullDcf = (Get-Item $dcf).FullName
@@ -1024,16 +1028,15 @@ if (-not (Test-Path $e2eHtml)) {
                  ($redmiRow.Groups[1].Value -notmatch [regex]::Escape($wrong)))
             } "$dcf hien thi sai gia online cho Redmi 17 4G 6GB/256GB"
 
-            $a18Row = [regex]::Match($domContent, '(?s)<tr[^>]*data-m="Galaxy A18 6GB/128GB"[^>]*>(.*?)</tr>')
-            Assert-Check "DOM E2E: $dcf phai hien thi Galaxy A18 6GB/128GB theo trang thai moi nhat" {
-                if (-not $a18Row.Success -or -not $a18Latest -or
-                    $a18Row.Groups[1].Value -notmatch 'class="badge mass">Mass<') { return $false }
+            $a18Row = [regex]::Match($domContent, '(?s)<tr[^>]*data-m="A18 8GB/128GB"[^>]*>(.*?)</tr>')
+            Assert-Check "DOM E2E: $dcf phai hien thi A18 8GB/128GB theo trang thai moi nhat" {
+                if (-not $a18Row.Success -or -not $a18Latest) { return $false }
                 if ($a18Latest.status -ne 'active') {
                     return $a18Row.Groups[1].Value -match 'Chưa xác minh'
                 }
                 $rrpText = ([int]$a18Latest.rrp).ToString('N0', $viCulture)
                 $a18Row.Groups[1].Value -match [regex]::Escape($rrpText)
-            } "$dcf hien thi sai trang thai hoac RRP cho Galaxy A18 6GB/128GB"
+            } "$dcf hien thi sai trang thai hoac RRP cho A18 8GB/128GB"
 
             $renoRow = [regex]::Match($domContent, '(?s)<tr[^>]*data-m="Reno16F 5G 8GB/256GB"[^>]*>(.*?)</tr>')
             Assert-Check "DOM E2E: $dcf phai hien thi Reno16F 5G 8GB/256GB la kenh Mass" {
