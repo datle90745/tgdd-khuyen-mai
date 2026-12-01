@@ -84,9 +84,16 @@ def main() -> int:
             print("A scan at least as new is already published; skipping older result", flush=True)
             return 0
         # Reset to the new head, then restore every generated file from ONE
-        # verified commit. A line-based rebase can mix latest.js with scan JSON.
+        # verified commit. Never overwrite index.html from an older commit (it
+        # may carry newer UI fixes on origin/main); re-stamp ?v= on origin's copy.
         git("reset", "--hard", "origin/main")
-        git("restore", f"--source={scan_commit}", "--staged", "--worktree", "--", *changed)
+        restore_files = [p for p in changed if p != "index.html"]
+        if restore_files:
+            git("restore", f"--source={scan_commit}", "--staged", "--worktree", "--", *restore_files)
+        if index.exists():
+            html = index.read_text(encoding="utf-8")
+            index.write_text(re.sub(r"\?v=[^\"]+", f"?v={tag}", html), encoding="utf-8")
+            git("add", "--", "index.html")
         verify()
         if git("diff", "--cached", "--quiet", check=False).returncode == 0:
             return 0

@@ -11,15 +11,15 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <script src="xlsx.full.min.js"></script>
 <script>if(!window.XLSX) document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>');</script>
-<script src="data/data.js?v=sync_20261201_0927"></script>
-<script src="data/scans.js?v=sync_20261201_0927"></script>
-<script src="data/latest.js?v=sync_20261201_0927"></script>
-<script src="data/links.js?v=sync_20261201_0927"></script>
-<script src="data/rises.js?v=sync_20261201_0927"></script>
-<script src="data/fpt.js?v=sync_20261201_0927"></script>
-<script src="data/alerts.js?v=sync_20261201_0927"></script>
-<script src="data/market.js?v=sync_20261201_0927"></script>
-<script src="data/promos.js?v=sync_20261201_0927"></script>
+<script src="data/data.js?v=sync_20261201_0956"></script>
+<script src="data/scans.js?v=sync_20261201_0956"></script>
+<script src="data/latest.js?v=sync_20261201_0956"></script>
+<script src="data/links.js?v=sync_20261201_0956"></script>
+<script src="data/rises.js?v=sync_20261201_0956"></script>
+<script src="data/fpt.js?v=sync_20261201_0956"></script>
+<script src="data/alerts.js?v=sync_20261201_0956"></script>
+<script src="data/market.js?v=sync_20261201_0956"></script>
+<script src="data/promos.js?v=sync_20261201_0956"></script>
 <style>
 :root{
   --bg:#ffffff; --panel:#ffffff; --ink:#172033; --muted:#5d6b82; --line:#d9dfe8; --soft:#f3f5f9;
@@ -1086,23 +1086,35 @@ function riseAlertBox(){
   if(!recent.length) return "";
   let items = recent.flatMap(e => e.items);
   if(!items.length) return "";
-  const base = typeof RISE_RAW !== 'undefined' ? RISE_RAW : (window.RISE_RAW || []);
+  const base = (typeof RISE_RAW !== 'undefined' ? RISE_RAW : (window.RISE_RAW || []))
+    .filter(r => r[5] !== lastDay);
   const normKey = (b, m, o, n) => {
     const brand = String(b||"").toUpperCase();
     const mdl = String(m||"").toLowerCase().replace(/samsung|galaxy|apple|iphone|oppo|xiaomi|redmi|poco|vivo|realme/g, "")
-      .replace(/(\d+)\s*\+\s*(\d+)/g, "$1 $2").replace(/\+/g, " plus ").replace(/[^a-z0-9]/g, " ")
+      .replace(/\b(5g|4g|lte)\b/g, " ").replace(/(\d+)\s*\+\s*(\d+)/g, "$1 $2")
+      .replace(/\b(\d+)\s*(?:gb|g)\b/g, "$1").replace(/\b(\d+)\s*tb\b/g, "$1tb")
+      .replace(/\+/g, " plus ").replace(/[^a-z0-9]/g, " ")
       .split(/\s+/).filter(w => w && !["5g","4g","lte","gb","tb"].includes(w)).sort().join(" ");
     return `${brand}|${mdl}|${o}|${n}`;
   };
   const baseNorm = new Set(base.map(r => normKey(r[1], r[2], r[3], r[4])));
-  items = items.filter(x => (x.r||"") !== "FPT Shop" && x.n !== "A08 4GB/64GB" && !baseNorm.has(normKey(x.b, x.n, x.old, x.new)));
+  const seenToday = new Set();
+  items = items.filter(x => {
+    if ((x.r||"") === "FPT Shop" || x.n === "A08 4GB/64GB") return false;
+    const nk = normKey(x.b, x.n, x.old, x.new);
+    if (baseNorm.has(nk)) return false;
+    const ck = `${nk}|${x.r||""}`;
+    if (seenToday.has(ck)) return false;
+    seenToday.add(ck);
+    return true;
+  });
   if(!items.length) return "";
   const li = items.slice(0,20).map(x=>{
     const name = (x.b && x.n.toLowerCase().startsWith(x.b.toLowerCase())) ? x.n : `${x.b ? x.b + " " : ""}${x.n}`;
     return `<li>${esc(name)}: ${fmt(x.old)} → <b>${fmt(x.new)}</b> (+${(((x.new-x.old)/x.old)*100).toFixed(1)}%)${x.r?` — <b>${esc(x.r)}</b>`:""}</li>`;
   }).join("");
-  return `<div class="rwarn"><b>Đợt quét ${esc(rd(lastDay))} phát hiện ${items.length} máy tăng giá đen.</b><ul>${li}`
-       + (items.length>20?`<li>… và ${items.length-20} máy nữa.</li>`:"") + `</ul></div>`;
+  return `<div class="rwarn"><b>Đợt quét ${esc(rd(lastDay))} phát hiện ${items.length} lượt tăng giá đen.</b><ul>${li}`
+       + (items.length>20?`<li>… và ${items.length-20} lượt nữa.</li>`:"") + `</ul></div>`;
 }
 // Phần tử thứ 8 là kênh phát hiện tăng giá; các dòng nhập tay cũ không có nên để trống.
 const RISE = RISE_RAW.filter(r => (r[7]||"") !== "FPT Shop").map((r,i)=>{ const [mo,b,m,o,n,d,p,ch]=r; return {i,mo,b,m,o,n,v:n-o,p,seg:rseg(n),d,ch:ch||"",k:rkey(b,m)}; });
@@ -1120,7 +1132,7 @@ function rModels(){
   const by=new Map();
   RISE.slice().sort((a,c)=>a.d.localeCompare(c.d)||a.i-c.i).forEach(r=>{ if(!by.has(r.k)) by.set(r.k,[]); by.get(r.k).push(r); });
   return [...by.values()].map(l=>{ const ups=l.filter(r=>r.v>0); if(!ups.length) return null;
-    const first=l[0].o, last=l[l.length-1].n, gaps=l.slice(1).filter((r,j)=>l[j].n!==r.o).length;
+    const first=l[0].o, last=l[l.length-1].n, gaps=l.slice(1).filter((r,j)=>!(r.d===l[j].d&&r.ch&&l[j].ch&&r.ch!==l[j].ch)&&l[j].n!==r.o).length;
     return {b:l[0].b,m:l[l.length-1].m,ups:ups.length,n:l.length,first,last,v:last-first,p:Math.round((last-first)/first*1000)/10,d:l[l.length-1].d,chain:l,gaps}; }).filter(Boolean);
 }
 let RMODELS=[];
