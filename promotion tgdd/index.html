@@ -11,15 +11,15 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <script src="xlsx.full.min.js"></script>
 <script>if(!window.XLSX) document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>');</script>
-<script src="data/data.js?v=sync_20261201_1745"></script>
-<script src="data/scans.js?v=sync_20261201_1745"></script>
-<script src="data/latest.js?v=sync_20261201_1745"></script>
-<script src="data/links.js?v=sync_20261201_1745"></script>
-<script src="data/rises.js?v=sync_20261201_1745"></script>
-<script src="data/fpt.js?v=sync_20261201_1745"></script>
-<script src="data/alerts.js?v=sync_20261201_1745"></script>
-<script src="data/market.js?v=sync_20261201_1745"></script>
-<script src="data/promos.js?v=sync_20261201_1745"></script>
+<script src="data/data.js?v=sync_20261201_1850"></script>
+<script src="data/scans.js?v=sync_20261201_1850"></script>
+<script src="data/latest.js?v=sync_20261201_1850"></script>
+<script src="data/links.js?v=sync_20261201_1850"></script>
+<script src="data/rises.js?v=sync_20261201_1850"></script>
+<script src="data/fpt.js?v=sync_20261201_1850"></script>
+<script src="data/alerts.js?v=sync_20261201_1850"></script>
+<script src="data/market.js?v=sync_20261201_1850"></script>
+<script src="data/promos.js?v=sync_20261201_1850"></script>
 <style>
 :root{
   --bg:#ffffff; --panel:#ffffff; --ink:#172033; --muted:#5d6b82; --line:#d9dfe8; --soft:#f3f5f9;
@@ -836,12 +836,17 @@ function deltaCell(r){
   return d>0?`<span class="d-up">▲ ${fmt(d)}</span>`:`<span class="d-down">▼ ${fmt(-d)}</span>`;
 }
 function isNewModel(m, r){
-  if(r && (r.is_new === true || r.isNew === true)) return true;
-  if(!r && m && typeof window !== "undefined" && window.BASE && Array.isArray(window.BASE.rows)){
-    const found = window.BASE.rows.find(x => x && x.model === m);
-    if(found && (found.is_new === true || found.isNew === true)) return true;
+  let row = r;
+  if(!row && m && typeof window !== "undefined" && window.BASE && Array.isArray(window.BASE.rows)){
+    row = window.BASE.rows.find(x => x && x.model === m);
   }
-  return false;
+  if(!row || !(row.is_new === true || row.isNew === true)) return false;
+  if(row.new_since){
+    const since = new Date(row.new_since);
+    const ref = (window.LATEST && window.LATEST.scanned_at) ? new Date(window.LATEST.scanned_at) : new Date();
+    if(!isNaN(since.getTime()) && !isNaN(ref.getTime()) && (ref - since) / 86400000 > 30) return false;
+  }
+  return true;
 }
 function newBadge(m, r){
   return isNewModel(m, r) ? ` <span class="badge new-badge" title="Sản phẩm mới ra mắt">NEW</span>` : "";
