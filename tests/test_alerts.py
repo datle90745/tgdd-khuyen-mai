@@ -79,6 +79,33 @@ class PriceRiseDetectionTests(unittest.TestCase):
             self.assertEqual(len(mkt_entry["items"]), 1, "Later empty market scan on same day must not wipe today's market alerts")
             self.assertEqual(len(saved_rises), 3, "rises.js must deduplicate across same-day reruns")
 
+    def test_tracks_all_market_models_and_rejects_flapping_rises(self):
+        base_rrp = {"A6x 4GB/128GB": 7090000}
+        # Historical market max prices before 2026-12-01
+        mkt_max = {
+            ("CellphoneS", "OPPO", frozenset(alerts._norm_tokens("OPPO A6t 4GB 128GB"))): 7090000,
+            ("Viettel Store", "VIVO", frozenset(alerts._norm_tokens("Vivo Y03T 4GB 64GB"))): 2940000,
+            # Redmi Note 13 Pro Plus already hit 10.99M earlier -> flapping, not a real new rise
+            ("CellphoneS", "XIAOMI", frozenset(alerts._norm_tokens("Xiaomi Redmi Note 13 Pro Plus 5G 8GB 256GB"))): 10990000,
+        }
+        items = [
+            {"r": "CellphoneS", "b": "OPPO", "n": "OPPO A6t 4GB 128GB", "old": 7090000, "new": 7990000},
+            {"r": "Viettel Store", "b": "Vivo", "n": "Vivo Y03T 4GB 64GB", "old": 2940000, "new": 3990000},
+            {"r": "CellphoneS", "b": "Xiaomi", "n": "Xiaomi Redmi Note 13 Pro Plus 5G 8GB 256GB", "old": 10780000, "new": 10990000},
+        ]
+        with (patch.object(alerts, "load_base_rrp_map", return_value=base_rrp),
+              patch.object(alerts, "load_market_max_rrp_map", return_value=mkt_max),
+              patch.object(alerts, "load_rises", return_value=[])):
+            cleaned = alerts.filter_unregistered_rises(items, exclude_day="2026-12-01")
+        got = {(x["b"], x["n"], x["old"], x["new"]) for x in cleaned}
+        self.assertEqual(
+            got,
+            {
+                ("OPPO", "A6t 4GB/128GB", 7090000, 7990000),
+                ("VIVO", "Y03T 4GB/64GB", 2940000, 3990000),
+            },
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

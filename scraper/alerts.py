@@ -58,6 +58,9 @@ def brand_of(model):
         return "VIVO"
     if re.search(r"\brealme\b|^c\d{2,3}", s):
         return "REALME"
+    for b in ("honor", "tecno", "motorola", "nokia", "nubia", "zte", "tcl", "itel", "masstel", "mobell", "nothing", "huawei", "sony", "asus"):
+        if re.search(rf"\b{b}\b", s):
+            return b.upper()
     return ""
 
 
@@ -142,9 +145,70 @@ def load_base_rrp_map():
             pass
     return rrp_map
 
+def load_market_max_rrp_map(exclude_day=None):
+    """Đọc mức giá niêm yết cao nhất lịch sử trong data/market.js trước ngày exclude_day.
+
+    Dùng để chống báo tăng giá ảo cho các model ngoài Master List khi giá chỉ nhấp nháy
+    (ví dụ 10.78M -> 10.99M khi vài hôm trước đã từng là 10.99M).
+    """
+    max_map = {}
+    mkt_file = DATA_DIR / "market.js"
+    if not mkt_file.exists():
+        return max_map
+    try:
+        txt = mkt_file.read_text(encoding="utf-8-sig")
+        m_mkt = re.search(r"window\.MARKET\s*=\s*(\{[\s\S]*\});", txt)
+        if not m_mkt:
+            return max_map
+        scans = json.loads(m_mkt.group(1)).get("scans", [])
+        exclude_label = None
+        if exclude_day and len(exclude_day) >= 10:
+            try:
+                mm = int(exclude_day[5:7])
+                dd = int(exclude_day[8:10])
+                exclude_label = f"{dd:02d}-{MONTH_ABBR[mm - 1]}"
+            except Exception:
+                exclude_label = None
+        for s in scans:
+            s_day = (s.get("scanned_at") or "")[:10]
+            if exclude_day and (s_day >= exclude_day or (exclude_label and s.get("date") == exclude_label)):
+                continue
+            for r in s.get("rows", []):
+                ret = r.get("r") or ""
+                if ret == "FPT Shop":
+                    continue
+                orig = r.get("o")
+                name = r.get("n")
+                if not orig or not name:
+                    continue
+                b = (r.get("b") or brand_of(name) or "").upper()
+                if not b:
+                    continue
+                key = (ret, b, frozenset(_norm_tokens(name)))
+                if orig > max_map.get(key, 0):
+                    max_map[key] = int(orig)
+    except Exception:
+        pass
+    return max_map
+
+
+def _clean_market_model_name(model, brand):
+    """Chuẩn hóa tên model thị trường: bỏ tên hãng lặp ở đầu và định dạng RAM/ROM (4GB 128GB -> 4GB/128GB)."""
+    s = " ".join((model or "").split())
+    b = (brand or "").upper()
+    if b in ("OPPO", "VIVO", "REALME", "SAMSUNG", "XIAOMI", "APPLE"):
+        s_strip = re.sub(rf"^{re.escape(b)}\s+", "", s, flags=re.I)
+        # Giữ nguyên "Xiaomi 17..." nếu bỏ chữ Xiaomi chỉ còn số
+        if s_strip and not re.match(r"^\d", s_strip):
+            s = s_strip
+    s = re.sub(r"\b(\d+)\s*GB\s+(\d+)\s*(GB|TB)\b", r"\1GB/\2\3", s, flags=re.I)
+    return s
+
+
 def filter_unregistered_rises(items, exclude_day=None):
     """Lọc bỏ các máy đã có sẵn trong bảng giá gốc nhập tay data.js, giá mới <= giá cũ,
-    hoặc máy từ FPT Shop (theo yêu cầu người dùng không check tăng giá từ web FPT)."""
+    hoặc máy từ FPT Shop (theo yêu cầu người dùng không check tăng giá từ web FPT).
+    Theo dõi toàn bộ model trên thị trường (cả trong và ngoài Master List)."""
     if not items:
         return []
     base = _base_text()
@@ -152,6 +216,7 @@ def filter_unregistered_rises(items, exclude_day=None):
     for row in re.findall(r'\["T\d+","([^"]+)","([^"]+)",(\d+),(\d+),', base):
         base_entries.append((row[0].upper(), _norm_tokens(row[1]), int(row[2]), int(row[3])))
     base_rrp_map = load_base_rrp_map()
+    market_max_map = load_market_max_rrp_map(exclude_day=exclude_day)
     rises_entries = [
         (r[1].upper(), _norm_tokens(r[2]), int(r[3]), int(r[4]), r[7] if len(r) > 7 else "")
         for r in load_rises()
@@ -168,33 +233,41 @@ def filter_unregistered_rises(items, exclude_day=None):
         # Chong bao gia rac / loi boc tach: dien thoai khong qua 200M hoac tang dot bien > 100%
         if new > 200000000 or new < 500000 or (old > 0 and (new - old) / old > 1.0):
             continue
-        # Chống báo tăng ảo: nếu giá mới <= giá RRP niêm yết chuẩn trong data.js thì đây chỉ là
-        # đợt quét phục hồi lại đúng giá chuẩn sau khi đợt trước bị lỗi đọc nhầm giá biến thể khác.
-        catalog_rrp = base_rrp_map.get(model)
-        if catalog_rrp and new <= catalog_rrp:
-            continue
         # Chong bao tang ao do nham len bien the RAM/ROM trong cung dong may hoac may mo ban placeholder:
-        if model in ("A08 4GB/64GB", "Galaxy A18 4G/128GB", "Galaxy A18 4GB/128GB", "Galaxy A18 8GB/128GB") or (model.startswith("Galaxy A18") and model != "Galaxy A18 6GB/128GB"):
+        m_low = model.lower()
+        if model in ("A08 4GB/64GB", "Galaxy A18 4G/128GB", "Galaxy A18 4GB/128GB", "Galaxy A18 8GB/128GB") or ("galaxy a18" in m_low and "6gb" not in m_low):
             continue
-        # Chi theo doi tang gia cho cac SKU da theo doi (chuan hoa bo brand neu co)
+        # Khớp về tên chuẩn trong base_rrp_map nếu có; model ngoài danh sách vẫn giữ để theo dõi toàn thị trường
         cat_model = model
-        if cat_model not in base_rrp_map:
+        in_base_map = cat_model in base_rrp_map
+        if not in_base_map:
             tokens_m = _norm_tokens(model)
             for c_model in base_rrp_map:
                 if _norm_tokens(c_model) == tokens_m:
                     cat_model = c_model
+                    in_base_map = True
                     break
-        if cat_model not in base_rrp_map:
+        # Chống báo tăng ảo: nếu giá mới <= giá RRP niêm yết chuẩn thì chỉ là phục hồi sau lỗi quét cũ
+        catalog_rrp = base_rrp_map.get(cat_model)
+        if catalog_rrp and new <= catalog_rrp:
             continue
-        if is_sibling_collision(cat_model, new, base_rrp_map):
+        if in_base_map and is_sibling_collision(cat_model, new, base_rrp_map):
             continue
         brand = (it.get("b") or brand_of(cat_model) or brand_of(model) or "").upper()
         if not brand:
             continue
-        it["b"] = brand
-        it["n"] = cat_model
+        if not in_base_map:
+            cat_model = _clean_market_model_name(model, brand)
         tokens = _norm_tokens(cat_model)
         ch = it.get("r") or ""
+        # Với model ngoài danh sách Master/135 SKU: nếu trước hôm nay sàn này đã từng ghi nhận RRP >= new
+        # thì đây là giá nhấp nháy/phục hồi (flapping), không phải tăng giá mới.
+        if not in_base_map:
+            prev_max = market_max_map.get((ch, brand, frozenset(tokens)), 0)
+            if prev_max and new <= prev_max:
+                continue
+        it["b"] = brand
+        it["n"] = cat_model
         # Bỏ qua nếu đã có sẵn trong bảng nhập tay data.js hoặc đã ghi ở ngày trước trong rises.js (cùng kênh)
         if any(b == brand and o == old and n == new and (tokens == bt or tokens.issubset(bt) or bt.issubset(tokens))
                for b, bt, o, n in base_entries):
