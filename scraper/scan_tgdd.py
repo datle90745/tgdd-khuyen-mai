@@ -504,30 +504,7 @@ def apply_variant_guard(model, result, base_rrp_map):
     expected_rrp = base_rrp_map.get(model)
     scraped_rrp = result.get("rrp")
     if expected_rrp and scraped_rrp and scraped_rrp != expected_rrp and result.get("status") == "active":
-        tokens_m = alerts._norm_tokens(model)
-        is_sibling = False
-        for other_model, other_rrp in base_rrp_map.items():
-            if other_model != model and other_rrp == scraped_rrp:
-                tokens_o = alerts._norm_tokens(other_model)
-                common = tokens_m & tokens_o
-                diff_m = tokens_m - tokens_o
-                diff_o = tokens_o - tokens_m
-                ram_rom_tokens = {"64", "128", "256", "512", "1tb", "4", "6", "8", "12", "16"}
-                has_distinct_specs = bool((diff_m & ram_rom_tokens) and (diff_o & ram_rom_tokens))
-                # "Cung dong san pham" phai la chung TEN MODEL, khong phai chung THONG SO.
-                # Truoc day phep kiem chi doi "co mot token chung khong phai toan chu so va dai
-                # >= 2", nen "8gb" / "256gb" / "128gb" duoc tinh la ten chung - hai may hoan
-                # toan khac dong ma trung thong so VA trung gia la bi gan nham la cung dong.
-                # Do la ly do ngay 10-11-2026 co 6 dong bi de trong oan, vi du:
-                #   "16 5G 8GB/256GB"  vs "A37 8GB/256GB"       chung {8gb, 256gb}
-                #   "16T 5G 8GB/128GB" vs "A6 8GB/256GB"        chung {8gb}
-                #   "C100 4G 6GB/128GB" vs "A17 5G 8GB/128GB"   chung {128gb}
-                # Nay bo thong so ra khoi phep kiem: phai chung mot token TEN (a08, a7, pro...).
-                ten_chung = {tok for tok in common
-                             if len(tok) >= 2 and not re.fullmatch(r"\d+(?:gb|tb)?", tok)}
-                if ten_chung and not has_distinct_specs:
-                    is_sibling = True
-                    break
+        is_sibling = alerts.is_sibling_collision(model, scraped_rrp, base_rrp_map)
         # Chot khai bao cho cac cap ma luat is_sibling CO Y khong bat (xem
         # scraper/variant_guards.json). Truoc day la mot dieu kien viet thang ten model
         # va con so 5590000 ngay tai day.
@@ -1815,8 +1792,7 @@ def main():
     ups = []
     if previous:
         old = {r["model"]: r.get("rrp") for r in previous_rows}
-        base_text = alerts._base_text()
-        base_rrp_map = {m.group(1): int(m.group(2)) for m in re.finditer(r'"model":\s*"([^"]+)",\s*"rrp":\s*(\d+)', base_text)}
+        base_rrp_map = alerts.load_base_rrp_map()
         for r in rows:
             before, after = old.get(r["model"]), r.get("rrp")
             if before and after and after > before:
@@ -1826,30 +1802,7 @@ def main():
                     continue
                 if r["model"] not in base_rrp_map:
                     continue
-                # DA GO (09-11-2026): danh sach bit canh bao tang gia theo ten model
-                #     if r["model"] in ("A08 4GB/64GB", "Galaxy A18 4G/128GB",
-                #                       "Galaxy A18 4GB/128GB", "Galaxy A18 8GB/128GB") or ...
-                # Do dac lai tren 34 dot quet: moi dong no bit deu DA bi hai dieu kien tong quat
-                # o ngay tren chan san roi - Galaxy A18 4GB/128GB va 8GB/128GB khong nam trong
-                # baseline data.js nen roi vao `not in base_rrp_map`; A08 4GB/64GB co rrp dung
-                # bang baseline nen roi vao `after <= base_rrp`. Tuc la no khong con tac dung gi
-                # ngoai viec BIT MAT mot canh bao that neu may nay tang gia that sau nay.
-                # Viec cao nham bien the - ly do ban dau no ra doi - da co safeguard is_sibling lo.
-                tokens_r = alerts._norm_tokens(r["model"])
-                is_sibling = False
-                for other_model, other_rrp in base_rrp_map.items():
-                    if other_model != r["model"] and other_rrp == after:
-                        tokens_o = alerts._norm_tokens(other_model)
-                        common = tokens_r & tokens_o
-                        diff_r = tokens_r - tokens_o
-                        diff_o = tokens_o - tokens_r
-                        ram_rom_tokens = {"64", "128", "256", "512", "1tb", "4", "6", "8", "12", "16"}
-                        has_distinct_specs = bool((diff_r & ram_rom_tokens) and (diff_o & ram_rom_tokens))
-                        if common and any(tok for tok in common if not tok.isdigit() and len(tok) >= 2):
-                            if not has_distinct_specs:
-                                is_sibling = True
-                                break
-                if is_sibling:
+                if alerts.is_sibling_collision(r["model"], after, base_rrp_map):
                     print(f"Bo qua tang gia ao do trung bien the cung dong: {r['model']} ({after})", flush=True)
                     continue
                 ups.append({"r": "TGDĐ", "n": r["model"], "old": before, "new": after})

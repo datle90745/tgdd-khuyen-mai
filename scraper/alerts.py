@@ -76,10 +76,46 @@ def _norm_tokens(name):
     t = (name or "").lower()
     for w in ("samsung", "galaxy", "apple", "iphone", "oppo", "xiaomi", "redmi", "poco", "vivo", "realme"):
         t = re.sub(rf"\b{w}\b", "", t)
+    t = re.sub(r"\b(5g|4g|lte)\b", " ", t)
     t = re.sub(r"(\d+)\s*\+\s*(\d+)", r"\1 \2", t)
+    t = re.sub(r"\b(\d+)\s*(?:gb|g)\b", r"\1", t)
+    t = re.sub(r"\b(\d+)\s*tb\b", r"\1tb", t)
     t = t.replace("+", " plus ")
     t = re.sub(r"[^\w\s]", " ", t)
     return {w for w in t.split() if w not in ("5g", "4g", "lte", "gb", "tb")}
+
+
+RAM_ROM_TOKENS = {"3", "4", "6", "8", "12", "16", "24", "32", "64", "128", "256", "512", "1tb", "2tb"}
+
+
+def is_sibling_collision(model, new_rrp, base_rrp_map):
+    """Kiểm tra new_rrp có trùng RRP chuẩn của một biến thể anh em cùng hãng/cùng dòng không.
+
+    Chỉ coi là trùng biến thể khi:
+      1. Cùng hãng (khác hãng không bao giờ là anh em),
+      2. Có chung ít nhất một token TÊN model (không tính số RAM/ROM như 4, 12, 128, 256),
+      3. Hai model KHÔNG có thông số RAM/ROM phân biệt nhau (has_distinct_specs == False).
+    """
+    tokens_m = _norm_tokens(model)
+    brand_m = brand_of(model)
+    for other_model, other_rrp in base_rrp_map.items():
+        if other_model == model or other_rrp != new_rrp:
+            continue
+        brand_o = brand_of(other_model)
+        if brand_m and brand_o and brand_m != brand_o:
+            continue
+        tokens_o = _norm_tokens(other_model)
+        common = tokens_m & tokens_o
+        ten_chung = {tok for tok in common
+                     if len(tok) >= 2 and not re.fullmatch(r"\d+(?:gb|tb|g)?", tok)}
+        if not ten_chung:
+            continue
+        diff_m = tokens_m - tokens_o
+        diff_o = tokens_o - tokens_m
+        has_distinct_specs = bool((diff_m & RAM_ROM_TOKENS) and (diff_o & RAM_ROM_TOKENS))
+        if not has_distinct_specs:
+            return True
+    return False
 
 
 def load_base_rrp_map():
@@ -106,7 +142,7 @@ def load_base_rrp_map():
             pass
     return rrp_map
 
-def filter_unregistered_rises(items):
+def filter_unregistered_rises(items, exclude_day=None):
     """Lọc bỏ các máy đã có sẵn trong bảng giá gốc nhập tay data.js, giá mới <= giá cũ,
     hoặc máy từ FPT Shop (theo yêu cầu người dùng không check tăng giá từ web FPT)."""
     if not items:
@@ -116,6 +152,11 @@ def filter_unregistered_rises(items):
     for row in re.findall(r'\["T\d+","([^"]+)","([^"]+)",(\d+),(\d+),', base):
         base_entries.append((row[0].upper(), _norm_tokens(row[1]), int(row[2]), int(row[3])))
     base_rrp_map = load_base_rrp_map()
+    rises_entries = [
+        (r[1].upper(), _norm_tokens(r[2]), int(r[3]), int(r[4]), r[7] if len(r) > 7 else "")
+        for r in load_rises()
+        if not (exclude_day and len(r) > 5 and r[5] == exclude_day)
+    ]
     clean = []
     for it in items:
         # Bỏ qua hoàn toàn kênh FPT Shop theo chỉ đạo của người dùng
@@ -135,7 +176,7 @@ def filter_unregistered_rises(items):
         # Chong bao tang ao do nham len bien the RAM/ROM trong cung dong may hoac may mo ban placeholder:
         if model in ("A08 4GB/64GB", "Galaxy A18 4G/128GB", "Galaxy A18 4GB/128GB", "Galaxy A18 8GB/128GB") or (model.startswith("Galaxy A18") and model != "Galaxy A18 6GB/128GB"):
             continue
-        # Chi theo doi tang gia cho 94 SKU Master List trong data.js (chuan hoa bo brand neu co)
+        # Chi theo doi tang gia cho cac SKU da theo doi (chuan hoa bo brand neu co)
         cat_model = model
         if cat_model not in base_rrp_map:
             tokens_m = _norm_tokens(model)
@@ -145,21 +186,7 @@ def filter_unregistered_rises(items):
                     break
         if cat_model not in base_rrp_map:
             continue
-        sibling_collision = False
-        tokens_m = _norm_tokens(cat_model)
-        for other_model, other_rrp in base_rrp_map.items():
-            if other_model != cat_model and other_rrp == new:
-                tokens_o = _norm_tokens(other_model)
-                common = tokens_m & tokens_o
-                diff_m = tokens_m - tokens_o
-                diff_o = tokens_o - tokens_m
-                ram_rom_tokens = {"64", "128", "256", "512", "1tb", "4", "6", "8", "12", "16"}
-                has_distinct_specs = bool((diff_m & ram_rom_tokens) and (diff_o & ram_rom_tokens))
-                if common and any(tok for tok in common if not tok.isdigit() and len(tok) >= 2):
-                    if not has_distinct_specs:
-                        sibling_collision = True
-                        break
-        if sibling_collision:
+        if is_sibling_collision(cat_model, new, base_rrp_map):
             continue
         brand = (it.get("b") or brand_of(cat_model) or brand_of(model) or "").upper()
         if not brand:
@@ -167,10 +194,13 @@ def filter_unregistered_rises(items):
         it["b"] = brand
         it["n"] = cat_model
         tokens = _norm_tokens(cat_model)
-        # Bỏ qua nếu đã có sẵn trong bảng nhập tay data.js hoặc bảng rises.js (cùng hãng, cùng mức giá tăng, model khớp)
-        rises_entries = [(r[1].upper(), _norm_tokens(r[2]), int(r[3]), int(r[4])) for r in load_rises()]
+        ch = it.get("r") or ""
+        # Bỏ qua nếu đã có sẵn trong bảng nhập tay data.js hoặc đã ghi ở ngày trước trong rises.js (cùng kênh)
         if any(b == brand and o == old and n == new and (tokens == bt or tokens.issubset(bt) or bt.issubset(tokens))
-               for b, bt, o, n in base_entries + rises_entries):
+               for b, bt, o, n in base_entries):
+            continue
+        if any(b == brand and o == old and n == new and c == ch and (tokens == bt or tokens.issubset(bt) or bt.issubset(tokens))
+               for b, bt, o, n, c in rises_entries):
             continue
         clean.append(it)
     return clean
@@ -182,7 +212,7 @@ def record_rises(day, items):
     Mỗi dòng: [tháng, hãng, model, giá cũ, giá mới, ngày, % đổi, kênh phát hiện].
     Bỏ qua FPT Shop và bỏ qua dòng đã có sẵn trong dữ liệu gốc hoặc đã ghi ở lần quét trước.
     """
-    clean_items = filter_unregistered_rises(items)
+    clean_items = filter_unregistered_rises(items, exclude_day=day)
     base = _base_text()
     # Loại bỏ triệt để bất kỳ dòng FPT Shop nào còn sót trong RISE_AUTO
     rises = [r for r in load_rises() if len(r) <= 7 or r[7] != "FPT Shop"]
@@ -224,12 +254,30 @@ def record_rises(day, items):
 def record(source, day, at, items):
     """source: 'tgdd-86' hoặc 'market'. day: ngày ISO. items: [{r,b,n,old,new}].
 
-    Ghi đè phần của cùng (source, day) để chạy lại trong ngày không bị nhân đôi.
+    Gộp các lần tăng giá phát hiện trong cùng (source, day) để lượt quét sau trong ngày
+    không xoá mất cảnh báo tăng giá đã phát hiện ở lượt quét trước.
     """
-    clean_items = filter_unregistered_rises(items)
+    clean_items = filter_unregistered_rises(items, exclude_day=day)
     record_rises(day, clean_items)
-    entries = [e for e in load() if not (e.get("source") == source and e.get("day") == day)]
-    entries.append({"source": source, "day": day, "at": at, "items": clean_items})
+    existing = load()
+    prev_same_day = [
+        it for e in existing
+        if e.get("source") == source and e.get("day") == day
+        for it in (e.get("items") or [])
+    ]
+    merged = []
+    seen_keys = set()
+    for it in prev_same_day + clean_items:
+        if (it.get("r") or "") == "FPT Shop":
+            continue
+        brand = (it.get("b") or brand_of(it.get("n") or "") or "").upper()
+        k = _rise_key(brand, it.get("n"), it.get("old"), it.get("new"), it.get("r") or "")
+        if k in seen_keys:
+            continue
+        seen_keys.add(k)
+        merged.append(it)
+    entries = [e for e in existing if not (e.get("source") == source and e.get("day") == day)]
+    entries.append({"source": source, "day": day, "at": at, "items": merged})
     entries.sort(key=lambda e: (e.get("day", ""), e.get("at", "")))
     entries = entries[-KEEP_ENTRIES:]
     ALERTS_JS.parent.mkdir(parents=True, exist_ok=True)

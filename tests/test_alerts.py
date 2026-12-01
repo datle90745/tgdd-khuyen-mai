@@ -1,0 +1,84 @@
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scraper"))
+
+import alerts
+
+
+class PriceRiseDetectionTests(unittest.TestCase):
+    def test_true_rises_not_blocked_by_ram_rom_or_cross_brand_collision(self):
+        # Exact real-world cases from 2026-12-01 where RRP rose on TGDĐ:
+        # - Find X9s 12GB/512GB (26.99M -> 31.99M) collided with Galaxy Z Flip8 5G 12GB/256GB (31.99M)
+        # - Find X9s 12GB/256GB (24.99M -> 29.99M) collided with S26 5G 12GB/256GB (29.99M)
+        # - A6c 4GB/128GB (5.69M -> 7.09M) collided with A6x 4GB/128GB (7.09M)
+        # - A6c 4GB/64GB (4.69M -> 5.69M) collided with A6c 4GB/128GB (5.69M) and A17 4GB/128GB (5.69M)
+        base_rrp = {
+            "Find X9s 12GB/512GB": 26990000,
+            "Find X9s 12GB/256GB": 24990000,
+            "Galaxy Z Flip8 5G 12GB/256GB": 31990000,
+            "S26 5G 12GB/256GB": 29990000,
+            "A6x 4GB/128GB": 7090000,
+            "A6c 4GB/128GB": 5690000,
+            "A6c 4GB/64GB": 4690000,
+            "A17 4GB/128GB": 5690000,
+            "Redmi 15 5G 4GB/128GB": 5690000,
+        }
+        items = [
+            {"r": "TGDĐ", "n": "Find X9s 12GB/512GB", "old": 26990000, "new": 31990000},
+            {"r": "TGDĐ", "n": "Find X9s 12GB/256GB", "old": 24990000, "new": 29990000},
+            {"r": "TGDĐ", "n": "A6c 4GB/128GB", "old": 5690000, "new": 7090000},
+            {"r": "TGDĐ", "n": "A6c 4GB/64GB", "old": 4690000, "new": 5690000},
+        ]
+        with (patch.object(alerts, "load_base_rrp_map", return_value=base_rrp),
+              patch.object(alerts, "load_rises", return_value=[])):
+            cleaned = alerts.filter_unregistered_rises(items)
+        got = {x["n"] for x in cleaned}
+        self.assertEqual(
+            got,
+            {"Find X9s 12GB/512GB", "Find X9s 12GB/256GB", "A6c 4GB/128GB", "A6c 4GB/64GB"},
+        )
+
+    def test_same_day_rerun_preserves_alerts_and_deduplicates_rises(self):
+        base_rrp = {
+            "Find X9s 12GB/512GB": 26990000,
+            "A6x 4GB/128GB": 7090000,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            alerts_js = tmp_path / "alerts.js"
+            rises_js = tmp_path / "rises.js"
+            with (patch.object(alerts, "ALERTS_JS", alerts_js),
+                  patch.object(alerts, "RISES_JS", rises_js),
+                  patch.object(alerts, "load_base_rrp_map", return_value=base_rrp)):
+                # First run of the day at 00:41 catches rises
+                first_items = [
+                    {"r": "TGDĐ", "n": "Find X9s 12GB/512GB", "old": 26990000, "new": 31990000},
+                    {"r": "TGDĐ", "n": "A6x 4GB/128GB", "old": 7090000, "new": 7990000},
+                ]
+                alerts.record("tgdd-86", "2026-12-01", "00:41", first_items)
+                # Second run of the same day at 08:01 sees the same rises again
+                alerts.record("tgdd-86", "2026-12-01", "08:01", [dict(x) for x in first_items])
+                # Third run of market with empty items (after market_last.json updated)
+                alerts.record("market", "2026-12-01", "00:51", [
+                    {"r": "CellphoneS", "b": "OPPO", "n": "OPPO Find X9s 12GB 512GB", "old": 26990000, "new": 31990000}
+                ])
+                alerts.record("market", "2026-12-01", "08:18", [])
+
+                saved_alerts = alerts.load()
+                saved_rises = alerts.load_rises()
+
+            tgdd_entry = [e for e in saved_alerts if e["source"] == "tgdd-86" and e["day"] == "2026-12-01"][0]
+            mkt_entry = [e for e in saved_alerts if e["source"] == "market" and e["day"] == "2026-12-01"][0]
+            self.assertEqual(len(tgdd_entry["items"]), 2, "Second scan on same day must not wipe today's tgdd-86 alerts")
+            self.assertEqual(len(mkt_entry["items"]), 1, "Later empty market scan on same day must not wipe today's market alerts")
+            self.assertEqual(len(saved_rises), 3, "rises.js must deduplicate across same-day reruns")
+
+
+if __name__ == "__main__":
+    unittest.main()

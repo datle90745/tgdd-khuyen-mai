@@ -680,8 +680,9 @@ def main():
             continue
         key = r["r"] + "|" + r["u"] + "|" + r["n"]
         before = old.get(key)
-        # Chống báo tăng giá ảo: Chỉ nhận khi giá cũ lớn hơn giá bán khuyến mãi (tránh đợt trước lỗi thiếu giá gạch)
-        if before and r["o"] > before and before > r["p"]:
+        # Chống báo tăng giá ảo: loại trường hợp đợt trước mất giá gạch nên lưu nhầm giá KM (before == p hiện tại).
+        # Không dùng `before > r["p"]` vì khi RRP tăng mạnh (+10..25%), giá KM mới cũng vượt giá niêm yết cũ.
+        if before and r["o"] > before and before != r["p"]:
             ups.append({"r": r["r"], "b": r["b"], "n": r["n"], "old": before, "new": r["o"]})
     alerts.record("market", today, at, ups)
     LAST_JSON.write_text(json.dumps({"day": today, "at": at,
