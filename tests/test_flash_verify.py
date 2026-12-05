@@ -381,6 +381,63 @@ class FlashVerifyTests(unittest.TestCase):
         self.assertIsNone(row["red"])
         self.assertIsNone(row["pmh"])
 
+    def test_parse_page_rejects_mismatched_canonical_slug(self):
+        html = (
+            '<html><head><link rel="canonical" href="https://www.thegioididong.com/dtdd/xiaomi-18-pro-12gb-256gb"></head>'
+            '<body><main><div><span class="text-24 font-700 text-red-5">39.990.000 đ</span>'
+            '<del>43.990.000 đ</del></div></main></body></html>'
+        )
+        res = scan_tgdd.parse_page(html, expected_slug="vivo-v80-8gb-256gb")
+        self.assertEqual(res.get("status"), "no_price")
+
+    def test_parse_page_ignores_foreign_card_and_unbound_json_prices(self):
+        html = (
+            '<html><head><link rel="canonical" href="https://www.thegioididong.com/dtdd/oppo-find-x10-12gb-512gb"></head>'
+            '<body><main><h1>Điện thoại OPPO Find X10 5G 12GB/512GB</h1>'
+            '<section><div data-product-code="999">'
+            '<a href="/dtdd/xiaomi-18-pro-12gb-256gb"><span class="font-700 text-red-7">39.990.000₫</span><del>43.990.000₫</del></a>'
+            '</div></section>'
+            '<script>self.__next_f.push([1,"{\\"url\\":\\"dtdd/xiaomi-18-pro-12gb-256gb\\",\\"price\\":39990000,\\"sysPrice\\":43990000}"])</script>'
+            '</main></body></html>'
+        )
+        res = scan_tgdd.parse_page(html, expected_slug="oppo-find-x10-12gb-512gb")
+        self.assertEqual(res.get("status"), "no_price")
+
+    def test_parse_page_and_verify_preserve_tam_het_hang(self):
+        html = (
+            '<html><head><link rel="canonical" href="https://www.thegioididong.com/dtdd/vivo-y11d-6gb-128gb"></head>'
+            '<body><main><h1>Điện thoại Vivo Y11d 6GB/128GB</h1><div>TẠM HẾT HÀNG</div></main></body></html>'
+        )
+        parsed = scan_tgdd.parse_page(html, expected_slug="vivo-y11d-6gb-128gb")
+        self.assertEqual(parsed.get("status"), "tam_het_hang")
+        row = {
+            "model": "Y11d 6GB/128GB",
+            "url": "https://www.thegioididong.com/dtdd/vivo-y11d-6gb-128gb",
+            "status": "tam_het_hang", "rrp": None, "red": None, "pmh": None,
+            "banner": False, "flash_src": [],
+        }
+        with (patch.object(scan_tgdd, "fetch_live_flashsale_slugs", return_value=set()),
+              patch.object(scan_tgdd, "scan_one", return_value={"status": "tam_het_hang"}),
+              patch.object(scan_tgdd, "fetch_model_from_brand_hub", return_value=None),
+              patch.object(scan_tgdd, "last_check_tu_danh_muc", return_value=None),
+              patch.object(scan_tgdd, "current_local_variants", return_value={})):
+            out = scan_tgdd.verify_flash_rows([row])[0]
+        self.assertEqual(out["status"], "tam_het_hang")
+        self.assertIsNone(out["rrp"])
+        self.assertIsNone(out["pmh"])
+
+    def test_alerts_record_runs_after_verify_flash_rows_in_main(self):
+        src = (scan_tgdd.ROOT / "scraper" / "scan_tgdd.py").read_text(encoding="utf-8")
+        main_body = src.split("def main():", 1)[1]
+        pos_verify = main_body.find("rows = verify_flash_rows(rows)")
+        pos_recover = main_body.find("rows = recover_unverified_from_dtdd(rows, previous_rows)")
+        pos_cach_ly = main_body.find("rows = cach_ly_dong_khong_chung_minh_duoc(rows)")
+        pos_alerts = main_body.find('alerts.record("tgdd-86"')
+        self.assertGreater(pos_verify, 0)
+        self.assertGreater(pos_cach_ly, pos_recover)
+        self.assertGreater(pos_alerts, pos_cach_ly,
+                           "alerts.record('tgdd-86') must run AFTER verify_flash_rows and final verification steps")
+
 
 if __name__ == "__main__":
     unittest.main()

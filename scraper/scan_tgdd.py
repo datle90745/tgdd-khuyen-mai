@@ -58,6 +58,7 @@ CF_PROXY_TOKEN = os.environ.get("CF_PROXY_TOKEN", "")
 
 BASE_RE = re.compile(r"Chọn 1 trong[\s\S]{0,600}?Giảm giá\s*([\d.,]+)\s*[₫đd]", re.I)
 DISCONTINUED_RE = re.compile(r"ngừng kinh doanh|ngưng kinh doanh", re.I)
+OUT_OF_STOCK_RE = re.compile(r"tạm hết hàng|hết hàng tạm thời", re.I)
 
 # Từ khóa nội dung của Flash sale: "Ưu đãi ONLINE", "Kết thúc sau", "Online Giá Rẻ Quá", "Còn x/y suất", "Flash sale"
 FLASH_KEYWORDS_RE = re.compile(
@@ -623,10 +624,19 @@ def verify_flash_rows(rows):
                 print(f"  [FLASH_VERIFY] {r['model']}: xac minh gia SKU live tu "
                       f"Windows batch rrp={rrp} red={red}.", flush=True)
         if again.get("status") != "active" or not again.get("rrp") or not again.get("red"):
+            again_status = again.get("status")
+            if again_status in ("tam_het_hang", "ngung_kd", "chua_mo_ban"):
+                print(f"  [FLASH_VERIFY] {r['model']}: xac nhan trang thai {again_status}, "
+                      f"de trong gia/PMH.", flush=True)
+                r.update({"status": again_status, "rrp": None, "red": None, "pmh": None,
+                          "online": None, "total_online": None, "choice": None,
+                          "kind": again_status, "rule": again_status, "banner": False,
+                          "flash_src": [], "debug": f"final flash check: {again_status}"})
+                continue
             unverified += 1
-            print(f"  [FLASH_VERIFY] {r['model']}: quet lai ra status={again.get('status')}, "
+            print(f"  [FLASH_VERIFY] {r['model']}: quet lai ra status={again_status}, "
                   f"de trong du lieu hien tai.", flush=True)
-            mark_unverified(r, f"final flash check: {again.get('status')}")
+            mark_unverified(r, f"final flash check: {again_status}")
             continue
         again = apply_variant_guard(r["model"], again, base_rrp_map)
         # A landing page can omit the red price in this request. The first-pass
@@ -1238,7 +1248,30 @@ def slug_from_soup(soup):
     return s
 
 
-def parse_next_layout(soup):
+def _is_foreign_card_node(node, expected_slug=None):
+    """Loại các thẻ giá nằm trong card sản phẩm liên quan / banner dẫn sang SKU khác."""
+    for anc in node.parents:
+        if anc is None or not getattr(anc, "name", None):
+            continue
+        if anc.name == "a":
+            href = (anc.get("href") or "").strip()
+            if "/dtdd/" in href:
+                link_slug = href.split("?")[0].split("#")[0].rstrip("/").rsplit("/", 1)[-1]
+                if not expected_slug or link_slug.lower() != expected_slug.lower():
+                    return True
+            return True
+        if anc.get("data-product-code") or (anc.name == "li" and "item" in (anc.get("class") or [])):
+            a = anc.select_one('a[href*="/dtdd/"]')
+            if a is not None:
+                link_slug = (a.get("href") or "").split("?")[0].split("#")[0].rstrip("/").rsplit("/", 1)[-1]
+                if not expected_slug or link_slug.lower() != expected_slug.lower():
+                    return True
+            else:
+                return True
+    return False
+
+
+def parse_next_layout(soup, expected_slug=None):
     """Bố cục mới của TGDĐ (không có .box_main): giá đỏ ở span.text-24.text-red-5,
     giá đen ở thẻ <del> cạnh đó. Flash sale có banner cam chứa 'Ưu đãi ONLINE' hoặc 'Kết thúc sau'."""
     page = soup.select_one("main") or soup.select_one("#__next") or soup.select_one("#app") or soup.body
@@ -1288,9 +1321,12 @@ def parse_next_layout(soup):
             res["flash_src"] = flash_evidence(page, page, text, page_html, in_hub) if banner else []
             return res
     if not reds:
-        reds = [s for s in page.select("span[class*='text-red']") if re.search(r'\d+[.,]\d{3}', s.get_text())]
+        reds = [s for s in page.select("span[class*='text-red']")
+                if re.search(r'\d+[.,]\d{3}', s.get_text()) and not _is_foreign_card_node(s, expected_slug)]
     if not reds:
         for b in page.select("b"):
+            if _is_foreign_card_node(b, expected_slug):
+                continue
             bt = b.get_text(strip=True)
             if re.search(r"\u0047i\u00e1\s*b\u00e1n", bt, re.I) or re.search(r"\d+[.,]\d{3}\s*[\u20ab\u0111d]?", bt):
                 m_price = re.search(r"(\d+[.,]\d{3}(?:[.,]\d{3})*)", bt)
@@ -1355,11 +1391,16 @@ def parse_next_layout(soup):
     return res
 
 
-def parse_page(html):
+def parse_page(html, expected_slug=None):
     soup = BeautifulSoup(html, "html.parser")
+    if expected_slug:
+        got_slug = slug_from_soup(soup)
+        if got_slug and got_slug.lower() != expected_slug.lower():
+            print(f"  [SLUG_MISMATCH] yeu cau '{expected_slug}' nhung trang tra ve canonical '{got_slug}'; bo qua.", flush=True)
+            return {"status": "no_price", "debug": f"canonical-mismatch:{got_slug}"}
     main = soup.select_one(".box_main")
     if main is None:
-        result = parse_next_layout(soup)
+        result = parse_next_layout(soup, expected_slug=expected_slug)
         if result is not None:
             return result
         gtm_p = soup.select_one("input#DisPriceGTM") or soup.select_one("input#DisPriceScenrioGTM")
@@ -1370,26 +1411,22 @@ def parse_page(html):
             text = soup.get_text(" ", strip=True)
             choice = extract_choice(soup, text)
             return build_result(rrp_val, gtm_val, False, choice, "moi", choice_in_red=False)
-        m_price = re.search(r'\\"price\\":\s*([0-9.]+)|"price":\s*([0-9.]+)', html)
-        if m_price:
-            p_str = m_price.group(1) or m_price.group(2)
-            p_val = money(p_str)
-            if p_val > 0:
-                m_sys = re.search(r'\\"sysPrice\\":\s*([0-9.]+)|"sysPrice":\s*([0-9.]+)', html)
-                o_val = money(m_sys.group(1) or m_sys.group(2)) if m_sys else p_val
-                text = soup.get_text(" ", strip=True)
-                choice = extract_choice(soup, text)
-                return build_result(o_val, p_val, False, choice, "moi", choice_in_red=False)
+        # Không bắt mù "price"/"sysPrice" toàn văn HTML (dễ lấy nhầm giá sản phẩm khác trong banner/carousel,
+        # như sự cố dính giá 43.990.000 ngày 04-12-2026); để rơi xuống no_price để chốt chặn /dtdd + GetPopup
+        # xác minh đúng URL SKU.
         page = soup.select_one("main")
         if page is None:
             # Không có khối sản phẩm: trang lỗi/chặn chứ không phải TGDĐ gỡ SKU.
             # Không được kết luận "ngừng kinh doanh" từ một trang mình còn không đọc được.
             return {"status": "no_price", "debug": "khong-co-main"}
-        # Chỉ xét chữ trong khối sản phẩm, tránh bắt nhầm chữ ở mục "sản phẩm tương tự".
+        # Chỉ xét chữ trong khối sản phẩm, cắt bỏ mục "sản phẩm tương tự / thường mua cùng".
         text = page.get_text(" ", strip=True)
-        if DISCONTINUED_RE.search(text):
+        head_text = re.split(r"sản\s*phẩm\s*(?:thường\s*mua\s*cùng|tương\s*tự)", text, maxsplit=1, flags=re.I)[0]
+        if DISCONTINUED_RE.search(head_text):
             return {"status": "ngung_kd"}
-        if re.search(r"đăng ký nhận tin|sắp ra mắt", text, re.I):
+        if OUT_OF_STOCK_RE.search(head_text):
+            return {"status": "tam_het_hang"}
+        if re.search(r"đăng ký nhận tin|sắp ra mắt", head_text, re.I):
             return {"status": "chua_mo_ban"}
         return {"status": "no_price"}
 
@@ -1408,8 +1445,11 @@ def parse_page(html):
         price = main.select_one(".box-price[data-priceorg]")
         area = main.get_text(" ", strip=True)
     if price is None:
-        if DISCONTINUED_RE.search(main.get_text(" ", strip=True)):
+        main_text = main.get_text(" ", strip=True)
+        if DISCONTINUED_RE.search(main_text):
             return {"status": "ngung_kd"}
+        if OUT_OF_STOCK_RE.search(main_text):
+            return {"status": "tam_het_hang"}
         return {"status": "no_price"}
 
     rrp = to_int(price.get("data-priceorg"))
@@ -1464,6 +1504,7 @@ def retry_other_slug(url, bad_result, allowed):
 
 def scan_one(url, attempts=3, allow_retry_slug=True, allow_hub_fallback=True):
     last_error, result = None, None
+    req_slug = url.rstrip("/").rsplit("/", 1)[-1].split("?")[0]
     for attempt in range(attempts):
         try:
             resp = http_get(url)
@@ -1471,14 +1512,14 @@ def scan_one(url, attempts=3, allow_retry_slug=True, allow_hub_fallback=True):
                 return retry_other_slug(url, {"status": "ngung_kd", "debug": "404"}, allow_retry_slug)
             resp.raise_for_status()
             resp.encoding = "utf-8"
-            result = parse_page(resp.text)
+            result = parse_page(resp.text, expected_slug=req_slug)
             last_error = None
             # Bố cục trang trả về ngẫu nhiên, và đôi khi TGDĐ trả trang "ngừng kinh doanh"
             # cho máy chủ dù trang thật vẫn bán: tải lại trước khi tin kết quả xấu.
-            if result["status"] in ("no_price", "ngung_kd") and attempt < attempts - 1:
+            if result["status"] in ("no_price", "ngung_kd", "tam_het_hang") and attempt < attempts - 1:
                 time.sleep(2)
                 continue
-            if result["status"] in ("no_price", "ngung_kd"):
+            if result["status"] in ("no_price", "ngung_kd", "tam_het_hang"):
                 soup = BeautifulSoup(resp.text, "html.parser")
                 h1 = soup.select_one("h1")
                 result["debug"] = (f"len={len(resp.text)} box_main={bool(soup.select_one('.box_main'))} "
@@ -1784,17 +1825,32 @@ def main():
     if ok < min_active_count:
         sys.exit(f"ERROR: chỉ đọc được {ok}/{len(products)} trang active (yêu cầu tối thiểu {min_active_count} = {min_active_pct}%), không lưu đợt quét này.")
 
-    # Dò giá đen tăng so với đợt quét gần nhất trước hôm nay.
     today = now.date().isoformat()
     previous = sorted(p for p in SCAN_DIR.glob("scan_*.json")
                       if p.stem.replace("scan_", "") < today)
     previous_rows = (json.loads(previous[-1].read_text(encoding="utf-8-sig"))["rows"]
                      if previous else [])
+
+    # Quet lai ca danh sach ngay truoc khi luu: hub dau dot da cu sau ~9-20 phut,
+    # trong khi Flash Sale co the doi trang thai theo khung gio.
+    rows = verify_flash_rows(rows)
+    rows = recover_unverified_from_dtdd(rows, previous_rows)
+    rows = blank_flat_regressions(rows, previous_rows)
+    rows = cach_ly_dong_khong_chung_minh_duoc(rows)
+    ok = sum(1 for r in rows if r["status"] == "active")
+    if ok < min_active_count:
+        sys.exit(f"ERROR: sau kiem tra Flash Sale chi con {ok}/{len(products)} model "
+                 f"active (yeu cau {min_active_count}); khong luu du lieu chua xac minh.")
+
+    # Dò giá đen tăng so với đợt quét gần nhất trước hôm nay — CHỈ chạy trên dữ liệu ĐÃ XÁC MINH CUỐI CÙNG
+    # (sau verify_flash_rows / recover_unverified / blank_flat / cach_ly) để tránh ghi nhận giá ảo từ lượt 1.
     ups = []
     if previous:
         old = {r["model"]: r.get("rrp") for r in previous_rows}
         base_rrp_map = alerts.load_base_rrp_map()
         for r in rows:
+            if r.get("status") != "active":
+                continue
             before, after = old.get(r["model"]), r.get("rrp")
             if before and after and after > before:
                 base_rrp = base_rrp_map.get(r["model"])
@@ -1811,17 +1867,6 @@ def main():
     print(f"Giá đen tăng (86 SKU): {len(ups)}"
           + ("; " + "; ".join(f"{u['n']} {u['old']:,}→{u['new']:,}" for u in ups[:10]) if ups else ""),
           flush=True)
-
-    # Quet lai ca danh sach ngay truoc khi luu: hub dau dot da cu sau ~9-20 phut,
-    # trong khi Flash Sale co the doi trang thai theo khung gio.
-    rows = verify_flash_rows(rows)
-    rows = recover_unverified_from_dtdd(rows, previous_rows)
-    rows = blank_flat_regressions(rows, previous_rows)
-    rows = cach_ly_dong_khong_chung_minh_duoc(rows)
-    ok = sum(1 for r in rows if r["status"] == "active")
-    if ok < min_active_count:
-        sys.exit(f"ERROR: sau kiem tra Flash Sale chi con {ok}/{len(products)} model "
-                 f"active (yeu cau {min_active_count}); khong luu du lieu chua xac minh.")
 
     SCAN_DIR.mkdir(parents=True, exist_ok=True)
     scan = {"date": alerts.day_label(now),

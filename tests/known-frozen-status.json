@@ -22,5 +22,13 @@
     "Mot muc het hieu luc ngay khi `rrp` hoac `status` cua model doi khac."
   ],
 
-  "entries": []
+  "entries": [
+    {
+      "model": "Y11d 6GB/128GB",
+      "since": "2026-12-05",
+      "status": "tam_het_hang",
+      "rrp": null,
+      "reason": "Doi soat live PDP https://www.thegioididong.com/dtdd/vivo-y11d-6gb-128gb ngay 05-12-2026: trang hien thi 'TẠM HẾT HÀNG', schema.org Offer co price=0 va availability=https://schema.org/OutOfStock. Tu het hieu luc ngay khi TGDD mo ban lai (status hoac rrp thay doi)."
+    }
+  ]
 }

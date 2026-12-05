@@ -16,16 +16,35 @@ async function get(url) {
   return response;
 }
 
-export function parseExactPopup(data, slug) {
-  const prices = new Set();
+function parseVnIsoMs(value) {
+  if (!value || typeof value !== 'string') return NaN;
+  const hasTz = /[zZ]|[+-]\d{2}:?\d{2}$/.test(value);
+  return Date.parse(hasTz ? value : `${value}+07:00`);
+}
+
+export function parseExactPopup(data, slug, nowMs = Date.now()) {
+  const basePairs = new Set();
+  const activePromoPairs = new Set();
   for (const box of data?.data?.boxBuys || []) {
     if (String(box.url || '').replace(/^\//, '').split('?')[0] !== `dtdd/${slug}`) continue;
     for (const entry of box.productPrices || []) {
       const red = entry.price, rrp = entry.sysPrice;
-      if (entry.isCanBuy === true && Number.isSafeInteger(red) && Number.isSafeInteger(rrp) &&
-          0 < red && red <= rrp && rrp <= 200_000_000) prices.add(`${rrp}/${red}`);
+      if (entry.isCanBuy !== true || !Number.isSafeInteger(red) || !Number.isSafeInteger(rrp) ||
+          !(0 < red && red <= rrp && rrp <= 200_000_000)) continue;
+      const start = entry.startDate, end = entry.endDate;
+      if (start || end) {
+        if (!start || !end) continue;
+        const startMs = parseVnIsoMs(start);
+        const endMs = parseVnIsoMs(end);
+        if (Number.isFinite(startMs) && Number.isFinite(endMs) && startMs <= nowMs && nowMs <= endMs) {
+          activePromoPairs.add(`${rrp}/${red}`);
+        }
+      } else {
+        basePairs.add(`${rrp}/${red}`);
+      }
     }
   }
+  const prices = activePromoPairs.size ? activePromoPairs : basePairs;
   if (prices.size !== 1) return null;
   const [rrp, red] = [...prices][0].split('/').map(Number);
   return { slug, rrp, red };

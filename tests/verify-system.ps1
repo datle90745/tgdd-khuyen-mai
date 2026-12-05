@@ -241,10 +241,15 @@ if (Test-Path $scanScript) {
                 $ch = $line.ToCharArray()
                 for ($k = 0; $k -lt $ch.Length - 1; $k++) {
                     $a = [int]$ch[$k]; $b = [int]$ch[$k + 1]
-                    # 0xC3 / 0xC2 la dau hieu UTF-8 bi doc nham thanh Latin-1, theo sau la
-                    # ky tu trong dai 0x80-0xFF hoac dai dau cau 0x2000-0x206F.
-                    if (($a -eq 0xC3 -or $a -eq 0xC2) -and
-                        (($b -ge 0x80 -and $b -le 0xFF) -or ($b -ge 0x2000 -and $b -le 0x206F))) {
+                    # 0xC3 / 0xC2 / 0xC4 / 0xC6 (UTF-8 bi doc nham thanh Latin-1/Windows-1252)
+                    # theo sau la ky tu dieu khien/phu 0x80-0xFF hoac dau cau 0x2000-0x206F hoac 0x0192 (f moc),
+                    # hoac chuoi 0xE1 theo sau la 0xBB / 0xBA (tieng Viet dau nang/hoi/nga bi vo font).
+                    $isMojibakePair = (
+                        (($a -eq 0xC3 -or $a -eq 0xC2 -or $a -eq 0xC4 -or $a -eq 0xC6) -and
+                         (($b -ge 0x80 -and $b -le 0xFF) -or ($b -ge 0x2000 -and $b -le 0x206F) -or $b -eq 0x0192 -or $b -eq 0x0152 -or $b -eq 0x0153 -or $b -eq 0x0160 -or $b -eq 0x0161 -or $b -eq 0x0178 -or $b -eq 0x017D -or $b -eq 0x017E)) -or
+                        ($a -eq 0xE1 -and ($b -eq 0xBB -or $b -eq 0xBA))
+                    )
+                    if ($isMojibakePair) {
                         $tong++
                         break
                     }
@@ -611,7 +616,11 @@ if (Test-Path $scanScript) {
         $p = "tests/known-frozen-status.json"
         if (-not (Test-Path $p)) { return $false }
         $j = Get-Content $p -Raw -Encoding UTF8 | ConvertFrom-Json
-        $bad = @($j.entries | Where-Object { -not $_.model -or -not $_.since -or -not $_.rrp -or -not $_.status -or -not $_.reason -or $_.reason.Length -lt 20 })
+        $bad = @($j.entries | Where-Object {
+            $hasRrpProp = $null -ne $_.PSObject.Properties['rrp']
+            $rrpValid = $hasRrpProp -and (($null -eq $_.rrp -and $_.status -in @('tam_het_hang', 'ngung_kd')) -or ($_.rrp -gt 0))
+            -not $_.model -or -not $_.since -or -not $rrpValid -or -not $_.status -or -not $_.reason -or $_.reason.Length -lt 20
+        })
         $bad.Count -eq 0
     } "tests/known-frozen-status.json co muc thieu model/since/rrp/status hoac `reason` qua so sai - moi xac nhan phai ghi ro bang chung doi soat"
 

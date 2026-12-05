@@ -11,15 +11,15 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <script src="xlsx.full.min.js"></script>
 <script>if(!window.XLSX) document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>');</script>
-<script src="data/data.js?v=sync_20261205_1751"></script>
-<script src="data/scans.js?v=sync_20261205_1751"></script>
-<script src="data/latest.js?v=sync_20261205_1751"></script>
-<script src="data/links.js?v=sync_20261205_1751"></script>
-<script src="data/rises.js?v=sync_20261205_1751"></script>
-<script src="data/fpt.js?v=sync_20261205_1751"></script>
-<script src="data/alerts.js?v=sync_20261205_1751"></script>
-<script src="data/market.js?v=sync_20261205_1751"></script>
-<script src="data/promos.js?v=sync_20261205_1751"></script>
+<script src="data/data.js?v=sync_20261205_1950"></script>
+<script src="data/scans.js?v=sync_20261205_1950"></script>
+<script src="data/latest.js?v=sync_20261205_1950"></script>
+<script src="data/links.js?v=sync_20261205_1950"></script>
+<script src="data/rises.js?v=sync_20261205_1950"></script>
+<script src="data/fpt.js?v=sync_20261205_1950"></script>
+<script src="data/alerts.js?v=sync_20261205_1950"></script>
+<script src="data/market.js?v=sync_20261205_1950"></script>
+<script src="data/promos.js?v=sync_20261205_1950"></script>
 <style>
 :root{
   --bg:#ffffff; --panel:#ffffff; --ink:#172033; --muted:#5d6b82; --line:#d9dfe8; --soft:#f3f5f9;
@@ -399,7 +399,7 @@ pre{background:var(--soft);padding:12px;border-radius:8px;overflow:auto;margin:0
   <div class="panel rise-kpi" id="mk-kpi"></div>
   <div id="mk-fake-alerts"></div>
   <div class="sub-nav" style="margin-top:14px">
-    <button class="btn primary" id="mk-tab-h2h">Ma trận đối đầu 4 sàn (122 SKU)</button>
+    <button class="btn primary" id="mk-tab-h2h">Ma trận đối đầu 4 sàn (102 SKU)</button>
     <button class="btn" id="mk-tab-list">Toàn bộ danh sách 4 sàn</button>
   </div>
   
@@ -420,7 +420,7 @@ pre{background:var(--soft);padding:12px;border-radius:8px;overflow:auto;margin:0
       <div class="row"><label class="t">Sàn</label><span id="mk-f-r" class="row"></span></div>
       <div class="row"><label class="t">Hãng</label><span id="mk-f-b" class="row"></span></div>
       <div class="row"><label class="t">Loại KM</label><span id="mk-f-k" class="row"></span>
-        <label style="display:flex;gap:6px;align-items:center;color:var(--muted);margin-left:8px"><input type="checkbox" id="mk-focus"> Chỉ máy thuộc 122 SKU</label></div>
+        <label style="display:flex;gap:6px;align-items:center;color:var(--muted);margin-left:8px"><input type="checkbox" id="mk-focus"> <span id="mk-focus-lbl">Chỉ máy thuộc 102 SKU</span></label></div>
       <div class="row"><label class="t">Tìm</label><input class="search" id="mk-q" type="search" placeholder="Tên máy, viết tắt: a57, reno 16..." aria-label="Tìm theo tên máy"></div>
     </div>
     <div class="count" id="mk-count"></div>
@@ -723,7 +723,11 @@ function build(){
         // Giá đen đổi thì phân khúc tự đổi theo giá mới.
         const seg = rseg(x.rrp); if(seg!==r.segment){ r.flags.push(`Phân khúc đổi ${r.segment} → ${seg} (${im.date})`); r.segment = seg; }
       }
-      if(x.status==="ngung_kd"||x.status==="chua_mo_ban"||x.status==="active") r.status = x.status;
+      if(x.status==="ngung_kd"||x.status==="chua_mo_ban"||x.status==="tam_het_hang"||x.status==="active") r.status = x.status;
+      if(x.status==="tam_het_hang"){
+        r.red=null; r.pmh[col]=null; r.online=null; r.choice=null; r.tot=null; r.totAll=null; r.rule=null; r.kind=null;
+        return;
+      }
       if(typeof x.pmh==="number") r.pmh[col] = x.pmh;
       else r.pmh[col] = null;
       // KM online / Tổng KM (tham khảo) và quy tắc đã áp dụng ở đợt quét mới nhất.
@@ -829,6 +833,7 @@ function onPrice(r){ const t = pmhOnline(r); return t==null ? null : r.rrp - t; 
 function deltaCell(r){
   if(r.status==="error" || r.status==="no_price") return `<span class="badge warn">Chưa xác minh</span>`;
   if(r.status==="ngung_kd") return `<span class="badge warn">Ngừng KD</span>`;
+  if(r.status==="tam_het_hang") return `<span class="badge warn">Tạm hết hàng</span>`;
   if(r.status==="chua_mo_ban") return `<span class="badge warn">Chưa mở bán</span>`;
   const d=delta(r);
   if(d==null) return `<span class="d-flat">mới</span>`;
@@ -858,7 +863,7 @@ function renderTable(){
   $("tbody").innerHTML = rows.map(r=>{
     const p=r.pmh[r.pmh.length-1];
     const pct = (p==null||r.status!=="active")?"–":(p/r.rrp*100).toFixed(1)+"%";
-    const flag = rrpUp(r) ? ` <span class="badge rrp" title="${esc(r.flags.join("; "))}">RRP tÄƒng</span>` : "";
+    const flag = rrpUp(r) ? ` <span class="badge rrp" title="${esc(r.flags.join("; "))}">RRP tăng</span>` : "";
     return `<tr tabindex="0" data-m="${esc(r.model)}">${bcell(r.brand)}<td class="model">${esc(r.model)}${newBadge(r.model, r)}${flag}</td>
     <td><span class="badge ${r.channel==="TGDD"?"tgdd":"mass"}">${r.channel==="TGDD"?"Độc quyền":"Mass"}</span></td><td>${esc(r.segment)}</td>
     <td class="num${rrpUp(r)?" rrpup":""}">${fmt(r.rrp)}</td><td class="num" title="RRP trừ KM base. Flash sale chỉ có khi mua online nên không trừ vào giá này.">${fmt(offPrice(r))}</td><td class="num"><strong>${r.status==="active"?fmt(p):"–"}</strong></td><td class="num${r.tot?" fscell":""}"${r.tot?` title="Máy đang chạy flash sale online. Số đỏ là tổng tiền giảm khách thấy trên trang, chỉ để tham khảo."`:""}>${r.tot?fmt(r.tot):"–"}</td><td class="num">${deltaCell(r)}</td><td class="num">${pct}</td><td>${spark(r.pmh)}</td></tr>`;
@@ -922,6 +927,7 @@ function openDrawer(model){
   ${r.flags.map(f=>`<div class="note">${esc(f)}</div>`).join("")}
   ${r.rule?`<div class="kv"><div><small>KM base (PMH)</small><b>${fmt(r.pmh[r.pmh.length-1])}</b></div><div><small>Flash sale</small><b>${fmt(r.tot)}</b></div><div><small>Giá đen − giá đỏ</small><b>${fmt(r.online)}</b></div></div><div style="color:var(--muted)">Đợt mới nhất: ${{flash_chon1:"có flash sale nên PMH = khoản “Chọn 1 trong”",den_tru_do:"không flash sale, giá đen − giá đỏ lớn hơn khoản “Chọn 1 trong”",chon1:"không flash sale, khoản “Chọn 1 trong” lớn hơn giá đen − giá đỏ",khong_banner:"không có banner (quy tắc cũ)",banner_a:"banner loại A (quy tắc cũ)",banner_b:"banner loại B (quy tắc cũ)"}[r.rule]||"–"}.</div>`:""}
   ${r.status==="ngung_kd"?`<div class="note">TGDĐ đã gỡ SKU này (trang trả về 404).</div>`:""}
+  ${r.status==="tam_het_hang"?`<div class="note">TGDĐ đang báo tạm hết hàng cho SKU này.</div>`:""}
   ${r.status==="chua_mo_ban"?`<div class="note">SKU mới có trang đăng ký nhận tin, chưa mở bán. Giá hiển thị là giá dự kiến.</div>`:""}
   ${chart(r)}
   <div class="kv"><div><small>PMH trung bình</small><b>${fmt(avg)}</b></div><div><small>Đợt có khuyến mãi</small><b>${runs}/${vals.length}</b></div><div><small>% giảm hiện tại</small><b>${p==null||r.status!=="active"?"–":(p/r.rrp*100).toFixed(1)+"%"}</b></div></div>
@@ -1530,7 +1536,7 @@ function renderFakePromoAlerts(){
     html += `<div class="fake-alert" style="border-left-color:var(--accent);background:var(--soft)">
       <h4>⚔ Cuộc chiến giá giữa 4 sàn: ${priceWars.length} SKU chênh lệch từ 500.000₫ trở lên</h4>
       <p style="margin:2px 0 4px;color:var(--muted);font-size:12.5px">
-        Thống kê sàn nắm giữ giá tốt nhất trong 94 SKU: 
+        Thống kê sàn nắm giữ giá tốt nhất trong ${S.rows.length} SKU: 
         <b>CellphoneS</b>: ${bestCount["CellphoneS"]} SKU | 
         <b>TGDĐ</b>: ${bestCount["TGDĐ"]} SKU | 
         <b>Viettel Store</b>: ${bestCount["Viettel Store"]} SKU | 
@@ -1639,11 +1645,14 @@ function renderMarket(){
   if(!D.cur){ $("mk-sub").textContent="Chưa có đợt quét toàn thị trường. Đợt đầu tiên sẽ có sau lần chạy bộ quét kế tiếp."; $("mk-kpi").innerHTML=""; $("mk-body").innerHTML=""; $("mk-head").innerHTML=""; $("mk-count").textContent=""; return; }
   const errs=Object.entries(D.cur.report||{}).filter(([,v])=>typeof v!=="number").map(([k])=>k);
   $("mk-sub").textContent=`Đợt quét ${D.cur.date} lúc ${D.cur.at}${D.prev?`, so với đợt ${D.prev.date}`:""}. Giá lấy từ trang danh sách của từng sàn, chỉ 6 hãng đang theo dõi, chỉ để tham khảo.${D.cur.src==="erp"?" Nguồn: file Excel của hệ thống ERP, không phải bộ quét này — cách họ tính khuyến mãi khác quy tắc KM base nên đừng dùng để so sánh.":""}${D.cur.fptLocal?` Riêng FPT Shop lấy từ máy nhà lúc ${D.cur.fptLocal} vì FPT chặn máy chủ.`:""}${errs.length?` Lỗi đợt này: ${errs.join(", ")}.`:""}`;
+  const skuTotal = (S && S.rows && S.rows.length) ? S.rows.length : (BASE && BASE.rows ? BASE.rows.length : 0);
+  if($("mk-tab-h2h")) $("mk-tab-h2h").textContent = `Ma trận đối đầu 4 sàn (${skuTotal} SKU)`;
+  if($("mk-focus-lbl")) $("mk-focus-lbl").textContent = `Chỉ máy thuộc ${skuTotal} SKU`;
   $("mk-kpi").innerHTML=MK_RET.map(r=>{
     if(typeof D.cur.report?.[r] !== "number")
       return '<div class="rk"><small>'+esc(r)+'</small><b>Chưa xác minh</b><span>Không có dữ liệu từ lượt quét này.</span></div>';
     const L=D.rows.filter(x=>x.r===r), withKM=L.filter(x=>x.v>0), avg=withKM.length?withKM.reduce((t,x)=>t+x.pct,0)/withKM.length*100:0;
-    return `<div class="rk"><small><span class="rtl" data-r="${r}">${r}</span></small><b>${L.length} máy</b><span>${withKM.length} máy đang giảm giá, trung bình ${avg.toFixed(1)}%</span><span>${L.filter(x=>x.focus).length} máy thuộc 122 SKU</span></div>`; }).join("");
+    return `<div class="rk"><small><span class="rtl" data-r="${r}">${r}</span></small><b>${L.length} máy</b><span>${withKM.length} máy đang giảm giá, trung bình ${avg.toFixed(1)}%</span><span>${L.filter(x=>x.focus).length} máy thuộc ${skuTotal} SKU</span></div>`; }).join("");
 
   renderFakePromoAlerts();
   renderMarketH2H();
@@ -1658,7 +1667,7 @@ function renderMarket(){
   const cols=[["r","Sàn"],["b","Hãng"],["n","Tên sản phẩm"],["k","Loại KM"],["o","Giá gốc",1],["p","Giá online",1],["v","Giá trị KM",1],["pct","% giảm",1],["dv","So đợt trước",1],["u","Xem"]];
   $("mk-head").innerHTML=cols.map(([k,l,n])=>`<th class="${n?"n":""}" data-mksort="${k}">${l}${MF.sort===k?(MF.dir>0?" ▲":" ▼"):""}</th>`).join("");
   $("mk-count").textContent=`Hiển thị ${L.length} / ${D.rows.length} máy`;
-  $("mk-body").innerHTML=L.map(x=>`<tr><td><span class="rtl" data-r="${esc(x.r)}">${esc(x.r)}</span></td>${bcell(x.b)}<td class="model">${esc(x.n)}${newBadge(x.n)}${x.focus?`<span class="focus-dot" title="Thuộc danh sách 94 SKU">94</span>`:""}</td>
+  $("mk-body").innerHTML=L.map(x=>`<tr><td><span class="rtl" data-r="${esc(x.r)}">${esc(x.r)}</span></td>${bcell(x.b)}<td class="model">${esc(x.n)}${newBadge(x.n)}${x.focus?`<span class="focus-dot" title="Thuộc danh sách ${skuTotal} SKU">${skuTotal}</span>`:""}</td>
     <td>${x.k==="Flash Sale Online"?`<span class="badge fs">Flash Sale Online</span>`:`<span class="badge mass">Khuyến mãi</span>`}</td>
     <td class="n">${fmt(x.o)}</td><td class="n"><strong>${fmt(x.p)}</strong></td><td class="n">${x.v?fmt(x.v):"–"}</td><td class="n">${x.v?(x.pct*100).toFixed(0)+"%":"0%"}</td>
     <td class="n">${x.dv==null?`<span class="d-flat">mới</span>`:x.dv===0?`<span class="d-flat">không đổi</span>`:x.dv>0?`<span class="d-up">▲ ${fmt(x.dv)}</span>`:`<span class="d-down">▼ ${fmt(-x.dv)}</span>`}</td>
@@ -1692,7 +1701,7 @@ function getAvailableModels(ret){
     return S.rows.filter(r => {
       if (r.channel !== "TGDD") return true;
       const k = mkKey(r.model);
-      return curRows.some(x => (x.r === ret || (ret === "TGDÄ" && x.r === "Tháº¿ Giá»›i Di Äá»™ng")) && bLower(x.b) === bLower(r.brand) && mkKey(x.n) === k);
+      return curRows.some(x => (x.r === ret || (ret === "TGDĐ" && x.r === "Thế Giới Di Động")) && bLower(x.b) === bLower(r.brand) && mkKey(x.n) === k);
     }).map(r => r.model);
   }
   return S.rows.map(r => r.model);
@@ -2494,7 +2503,8 @@ if($("mk-xlsx")) $("mk-xlsx").onclick=()=>{
   XLSX.utils.book_append_sheet(wb,ws1,"Ma_Tran_Doi_Dau");
 
   // Sheet 2: Danh sách phẳng toàn bộ sản phẩm
-  const aoa=[["Sàn","Hãng","Tên sản phẩm","Loại KM","Giá gốc","Giá online","Giá trị KM","% giảm","So đợt trước","Thuộc 122 SKU","Link"],
+  const skuTotal = (S && S.rows && S.rows.length) ? S.rows.length : (BASE && BASE.rows ? BASE.rows.length : 0);
+  const aoa=[["Sàn","Hãng","Tên sản phẩm","Loại KM","Giá gốc","Giá online","Giá trị KM","% giảm","So đợt trước",`Thuộc ${skuTotal} SKU`,"Link"],
     ...L.map(x=>[x.r,x.b,x.n,x.k,x.o,x.p,x.v,Math.round(x.pct*1000)/10,x.dv==null?"":x.dv,x.focus?"Có":"",x.u])];
   const ws2=XLSX.utils.aoa_to_sheet(aoa); ws2["!cols"]=[{wch:13},{wch:9},{wch:42},{wch:16},{wch:12},{wch:12},{wch:12},{wch:8},{wch:12},{wch:8},{wch:50}];
   XLSX.utils.book_append_sheet(wb,ws2,"Toan_Bo_Danh_Sach");

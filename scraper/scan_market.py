@@ -73,7 +73,7 @@ def money(text):
 
 
 def num(value):
-    """Sá»‘ dáº¡ng 3.899e+07 / 6490000.0 / 6490000 -> int."""
+    """Số dạng 3.899e+07 / 6490000.0 / 6490000 -> int."""
     try:
         val = int(round(float(value)))
         return val if val <= 200_000_000 else 0
@@ -147,7 +147,7 @@ def scan_tgdd():
                     continue
                 href = link_m.group(1).split("?")[0]
                 name_m = re.search(r'<img [^>]*alt="([^"]+)"', p) or re.search(r'<a[^>]*title="([^"]+)"', p)
-                base_name = re.sub(r"^Äiá»‡n thoáº¡i\s+", "", name_m.group(1) if name_m else "").strip()
+                base_name = re.sub(r"^Điện thoại\s+", "", name_m.group(1) if name_m else "", flags=re.I).strip()
                 brand = brand_of(b_hint, base_name)
                 
                 # Bắt các biến thể RAM/ROM trong cùng thẻ card

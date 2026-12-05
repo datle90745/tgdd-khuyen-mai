@@ -106,9 +106,9 @@ function build(){
       const x = m.get(r.model) || (ck ? canonM.get(ck) : null) || m.get(r.brand + " " + r.model);
       if(!x){ if(r.pmh.length<=col) r.pmh.push(null); return; }
       if(typeof x.rrp==="number" && x.rrp!==r.rrp){ r.rrp = x.rrp; }
-      if(x.status==="ngung_kd"||x.status==="chua_mo_ban"||x.status==="active") r.status = x.status;
+      if(x.status==="ngung_kd"||x.status==="chua_mo_ban"||x.status==="tam_het_hang"||x.status==="active") r.status = x.status;
       if(typeof x.pmh==="number") r.pmh[col] = x.pmh;
-      else if(x.status==="ngung_kd"||x.status==="chua_mo_ban"||r.pmh[col]===undefined) r.pmh[col] = null;
+      else if(x.status==="ngung_kd"||x.status==="chua_mo_ban"||x.status==="tam_het_hang"||r.pmh[col]===undefined) r.pmh[col] = null;
       if(typeof x.red==="number") r.red = x.red;
       if("rule" in x){
         r.online = typeof x.online==="number" ? x.online : null;
