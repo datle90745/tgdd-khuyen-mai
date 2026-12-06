@@ -14,12 +14,12 @@ if (Test-Path $xlsxPath) {
     $index = [regex]::Replace($index, $xlsxPattern, "<script src=`"data:text/javascript;base64,$b64`"></script>")
 }
 
-$dataFiles = @('data.js', 'scans.js', 'latest.js', 'links.js', 'rises.js', 'fpt.js', 'alerts.js', 'market.js', 'promos.js')
+$dataFiles = @('data.js', 'scans.js', 'latest.js', 'links.js', 'rises.js', 'fpt.js', 'alerts.js', 'market.js', 'market_latest.js', 'promos.js', 'new_launches.js')
 foreach ($f in $dataFiles) {
     $p = Join-Path $root ("data\" + $f)
     if (Test-Path $p) {
         $c = [System.IO.File]::ReadAllText($p, [System.Text.Encoding]::UTF8)
-        $pattern = "(?s)<script src=`"data/$f[^`"]*`"></script>"
+        $pattern = "(?s)<script\b[^>]*\bsrc=`"data/$([regex]::Escape($f))[^`"]*`"[^>]*></script>"
         $m = [regex]::Match($index, $pattern)
         if ($m.Success) {
             $index = $index.Substring(0, $m.Index) + "<script>`r`n/* Embedded data/$f */`r`n" + $c + "`r`n</script>" + $index.Substring($m.Index + $m.Length)

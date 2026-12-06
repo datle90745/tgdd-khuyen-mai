@@ -27,6 +27,7 @@ import alerts
 
 ROOT = Path(__file__).resolve().parent.parent
 MARKET_JS = ROOT / "data" / "market.js"
+MARKET_LATEST_JS = ROOT / "data" / "market_latest.js"
 LAST_JSON = ROOT / "data" / "market_last.json"  # giá lần quét trước, chỉ dùng để dò tăng giá
 KEEP_SCANS = 20
 TGDD_NAME = "TGD\u0110"
@@ -708,6 +709,10 @@ def main():
     MARKET_JS.write_text("/* Tự sinh bởi scraper/scan_market.py, đừng sửa tay. */\n"
                          "window.MARKET = " + json.dumps(market, ensure_ascii=False, separators=(",", ":")) + ";\n",
                          encoding="utf-8")
+    market_latest = {"scans": market["scans"][-2:]}
+    MARKET_LATEST_JS.write_text("/* Tự sinh bởi scraper/scan_market.py (2 đợt gần nhất cho web mở nhanh), đừng sửa tay. */\n"
+                                "window.MARKET = " + json.dumps(market_latest, ensure_ascii=False, separators=(",", ":")) + ";\n",
+                                encoding="utf-8")
     print(f"Đã lưu đợt {label} {at}: {len(rows)} máy. {report}")
 
 

@@ -29,6 +29,34 @@
       "status": "tam_het_hang",
       "rrp": null,
       "reason": "Doi soat live PDP https://www.thegioididong.com/dtdd/vivo-y11d-6gb-128gb ngay 05-12-2026: trang hien thi 'TẠM HẾT HÀNG', schema.org Offer co price=0 va availability=https://schema.org/OutOfStock. Tu het hieu luc ngay khi TGDD mo ban lai (status hoac rrp thay doi)."
+    },
+    {
+      "model": "C85 8GB/128GB",
+      "since": "2026-12-06",
+      "status": "ngung_kd",
+      "rrp": null,
+      "reason": "Doi soat live PDP https://www.thegioididong.com/dtdd/realme-c85-8gb-128gb ngay 06-12-2026: trang hien thi 'Giá tại Hồ Chí Minh NGƯNG KINH DOANH', khong con gia ban. Tu het hieu luc ngay khi TGDD mo ban lai."
+    },
+    {
+      "model": "A17 8GB/128GB",
+      "since": "2026-12-06",
+      "status": "ngung_kd",
+      "rrp": null,
+      "reason": "Doi soat live PDP https://www.thegioididong.com/dtdd/samsung-galaxy-a17-8gb-128gb ngay 06-12-2026: trang hien thi 'Giá tại Hồ Chí Minh NGƯNG KINH DOANH', khong con gia ban. Tu het hieu luc ngay khi TGDD mo ban lai."
+    },
+    {
+      "model": "Redmi Note 15 8GB/256GB",
+      "since": "2026-12-06",
+      "status": "ngung_kd",
+      "rrp": null,
+      "reason": "Doi soat live PDP https://www.thegioididong.com/dtdd/xiaomi-redmi-note-15-8gb-256gb ngay 06-12-2026: trang hien thi 'Giá tại Hồ Chí Minh NGƯNG KINH DOANH', khong con gia ban. Tu het hieu luc ngay khi TGDD mo ban lai."
+    },
+    {
+      "model": "Redmi 15 6GB/128GB",
+      "since": "2026-12-06",
+      "status": "ngung_kd",
+      "rrp": null,
+      "reason": "Doi soat live PDP https://www.thegioididong.com/dtdd/xiaomi-redmi-15-6gb-128gb ngay 06-12-2026: trang hien thi 'Giá tại Hồ Chí Minh NGƯNG KINH DOANH', khong con gia ban. Tu het hieu luc ngay khi TGDD mo ban lai."
     }
   ]
 }

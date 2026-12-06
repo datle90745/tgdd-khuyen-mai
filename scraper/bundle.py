@@ -13,7 +13,8 @@ PROMO_DIR = ROOT / "promotion tgdd"
 
 DATA_FILES = [
     "data.js", "scans.js", "latest.js", "links.js", "rises.js",
-    "fpt.js", "alerts.js", "market.js", "promos.js"
+    "fpt.js", "alerts.js", "market.js", "market_latest.js",
+    "promos.js", "new_launches.js"
 ]
 
 TARGETS = [
@@ -46,7 +47,7 @@ def bundle():
         p = ROOT / "data" / df
         if p.exists():
             c = p.read_text(encoding="utf-8")
-            pattern = re.compile(rf'<script src="data/{re.escape(df)}[^"]*"></script>', re.DOTALL)
+            pattern = re.compile(rf'<script\b[^>]*\bsrc="data/{re.escape(df)}[^"]*"[^>]*></script>', re.DOTALL)
             replacement = f"<script>\n/* Embedded data/{df} */\n{c}\n</script>"
             # Dùng lambda để Python không coi các ký tự '\u' trong data.js là regex escape sequence
             content = pattern.sub(lambda _, r=replacement: r, content)

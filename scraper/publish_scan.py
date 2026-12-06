@@ -13,10 +13,10 @@ from pathlib import Path
 
 PUBLISH_PATHS = (
     "data/scans", "data/scans.js", "data/latest.js", "data/links.js",
-    "data/promos.js", "data/market.js", "data/alerts.js", "data/rises.js",
-    "data/fpt.js", "data/market_last.json", "scraper/products.csv",
-    "index.html", "promotion tgdd.html", "promotion tgdd standalone.html",
-    "promotion tgdd",
+    "data/promos.js", "data/new_launches.js", "data/market.js", "data/market_latest.js",
+    "data/alerts.js", "data/rises.js", "data/fpt.js", "data/market_last.json",
+    "scraper/products.csv", "index.html", "promotion tgdd.html",
+    "promotion tgdd standalone.html", "promotion tgdd",
 )
 
 

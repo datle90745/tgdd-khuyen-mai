@@ -438,6 +438,38 @@ class FlashVerifyTests(unittest.TestCase):
         self.assertGreater(pos_alerts, pos_cach_ly,
                            "alerts.record('tgdd-86') must run AFTER verify_flash_rows and final verification steps")
 
+    def test_parallel_verify_flash_rows_preserves_order_and_updates(self):
+        rows = [
+            {"model": f"Sample {i} 8GB/256GB",
+             "url": f"https://www.thegioididong.com/dtdd/sample-{i}",
+             "status": "active", "rrp": 10000000 + i * 1000000,
+             "red": 9500000 + i * 1000000, "pmh": 500000,
+             "banner": False, "flash_src": []}
+            for i in range(6)
+        ]
+        def fake_scan_one(url, **_kwargs):
+            idx = int(url.rsplit("-", 1)[1])
+            rrp = 10000000 + idx * 1000000
+            return scan_tgdd.build_result(rrp, rrp - 700000, False, 0, "moi")
+
+        with (patch.object(scan_tgdd, "SCAN_WORKERS", 4),
+              patch.object(scan_tgdd, "fetch_live_flashsale_slugs", return_value=set()),
+              patch.object(scan_tgdd, "scan_one", side_effect=fake_scan_one),
+              patch.object(scan_tgdd, "current_local_variants", return_value={})):
+            out = scan_tgdd.verify_flash_rows(rows)
+        self.assertEqual([r["model"] for r in out], [f"Sample {i} 8GB/256GB" for i in range(6)])
+        self.assertTrue(all(r["pmh"] == 700000 for r in out))
+
+    def test_clean_launch_name_strips_color_and_prefix(self):
+        self.assertEqual(
+            scan_tgdd._clean_launch_name("Điện thoại vivo V80 8GB/128GB Xanh tím"),
+            "vivo V80 8GB/128GB",
+        )
+        self.assertEqual(
+            scan_tgdd._clean_launch_name("HONOR X6E 4GB/256GB Đen"),
+            "HONOR X6E 4GB/256GB",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

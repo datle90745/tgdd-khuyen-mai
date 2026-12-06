@@ -46,9 +46,22 @@ jobs:
       run: ${{ steps.decide.outputs.run }}
     steps:
       - uses: actions/checkout@v5
-      - name: Bỏ lượt lịch khi đợt TGDĐ đã xác minh còn mới
+      - name: Bỏ lượt lịch hoặc lượt trùng khi đang có đợt chạy hoặc dữ liệu còn mới
         id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FPT_BATCH_ID: ${{ inputs.fpt_batch_id }}
         run: |
+          if [ -z "$FPT_BATCH_ID" ]; then
+            ACTIVE_COUNT=$(gh run list --workflow scan-tgdd.yml --limit 10 \
+              --json databaseId,status \
+              --jq "[.[] | select(.databaseId != ${{ github.run_id }} and (.status == \"in_progress\" or .status == \"queued\" or .status == \"waiting\" or .status == \"pending\" or .status == \"requested\"))] | length" || echo "0")
+            if [ "${ACTIVE_COUNT:-0}" -gt 0 ]; then
+              echo "skip: da co $ACTIVE_COUNT luot scan-tgdd.yml dang chay/xep hang"
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
           if [ "${{ github.event_name }}" = "schedule" ]; then
             node scraper/should_scan_scheduled.mjs
           else
@@ -95,10 +108,14 @@ jobs:
           CF_PROXY_TOKEN: ${{ secrets.CF_PROXY_TOKEN }}
           TGDD_BATCH_ID: ${{ inputs.fpt_batch_id }}
         run: python scraper/scan_tgdd.py
-      # Chromium is needed only by the market scanner on GitHub.
-      - run: python -m playwright install --with-deps chromium
-        continue-on-error: true
-      - run: sudo apt-get install -y --no-install-recommends xvfb
+      # Chromium is needed only when CF_PROXY_URL is absent (with CF_PROXY_URL on GitHub,
+      # FPT HTTP 403 fast-aborts before launching a browser, saving ~2 minutes & 160MB/run).
+      - if: env.HAS_CF_PROXY != 'true'
+        env:
+          HAS_CF_PROXY: ${{ secrets.CF_PROXY_URL != '' && 'true' || 'false' }}
+        run: |
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends xvfb
         continue-on-error: true
       - name: Quét toàn thị trường (TGDĐ, CellphoneS, FPT Shop, Viettel Store)
         id: market
@@ -108,7 +125,12 @@ jobs:
           CF_PROXY_TOKEN: ${{ secrets.CF_PROXY_TOKEN }}
           ERP_PORTAL_COOKIE: ${{ secrets.ERP_PORTAL_COOKIE }}
           FPT_BATCH_ID: ${{ inputs.fpt_batch_id }}
-        run: xvfb-run -a python scraper/scan_market.py
+        run: |
+          if command -v xvfb-run >/dev/null 2>&1; then
+            xvfb-run -a python scraper/scan_market.py
+          else
+            python scraper/scan_market.py
+          fi
       # Trước đây bước báo lỗi nằm SAU bước commit, nên một bước quét hỏng thì hoàn toàn
       # im lặng, còn cả hai hỏng thì vẫn commit dữ liệu cũ rồi mới báo đỏ. Giờ chặn trước.
       - name: Chặn sớm nếu bước quét thất bại

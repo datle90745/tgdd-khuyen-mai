@@ -21,7 +21,9 @@ import math
 import os
 import re
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 from html import unescape as html_unescape
 from pathlib import Path
@@ -40,7 +42,14 @@ SCANS_JS = ROOT / "data" / "scans.js"
 LATEST_JS = ROOT / "data" / "latest.js"
 LINKS_JS = ROOT / "data" / "links.js"
 PROMOS_JS = ROOT / "data" / "promos.js"
+NEW_LAUNCHES_JS = ROOT / "data" / "new_launches.js"
 LOCAL_VARIANTS = ROOT / "data" / "tgdd_variant_live.json"
+SCAN_WORKERS = max(1, int(os.environ.get("SCAN_WORKERS", "4")))
+_HTTP_RATE_LOCK = threading.Lock()
+_CATALOG_LOCK = threading.Lock()
+_HUB_LOCK = threading.Lock()
+_NEXT_HTTP_AT = 0.0
+_MIN_HTTP_INTERVAL = 0.25
 
 HEADERS = {
     "User-Agent": (
@@ -82,7 +91,23 @@ ORANGE_BANNER_RE = re.compile(
 )
 
 
+def _throttle_http():
+    global _NEXT_HTTP_AT
+    if SCAN_WORKERS <= 1:
+        return
+    with _HTTP_RATE_LOCK:
+        now_t = time.monotonic()
+        wait = _NEXT_HTTP_AT - now_t
+        if wait > 0:
+            _NEXT_HTTP_AT += _MIN_HTTP_INTERVAL
+        else:
+            _NEXT_HTTP_AT = now_t + _MIN_HTTP_INTERVAL
+    if wait > 0:
+        time.sleep(wait)
+
+
 def http_get(url):
+    _throttle_http()
     if CF_PROXY_URL and CF_PROXY_TOKEN:
         return requests.get(f"{CF_PROXY_URL}/fetch?url={quote(url, safe='')}",
                             headers={"X-Proxy-Token": CF_PROXY_TOKEN}, timeout=30)
@@ -106,27 +131,33 @@ def current_local_variants():
     global _LOCAL_VARIANT_ROWS
     if _LOCAL_VARIANT_ROWS is not None:
         return _LOCAL_VARIANT_ROWS
-    _LOCAL_VARIANT_ROWS = {}
-    batch = os.environ.get("TGDD_BATCH_ID", "")
-    if not batch or not LOCAL_VARIANTS.exists():
-        return _LOCAL_VARIANT_ROWS
-    try:
-        snapshot = json.loads(LOCAL_VARIANTS.read_text(encoding="utf-8"))
-        at = datetime.fromisoformat(snapshot["scanned_at"].replace("Z", "+00:00"))
-        age = (datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")) - at).total_seconds()
-        if snapshot.get("batch_id") != batch or not 0 <= age <= 45 * 60:
-            print(f"  [LOCAL_VARIANT] batch/age khong hop le: age={age:.0f}s.", flush=True)
+    with _CATALOG_LOCK:
+        if _LOCAL_VARIANT_ROWS is not None:
             return _LOCAL_VARIANT_ROWS
-        for item in snapshot.get("rows", []):
-            slug, rrp, red = item.get("slug"), item.get("rrp"), item.get("red")
-            if (isinstance(slug, str) and re.fullmatch(r"[a-z0-9-]+", slug)
-                    and type(rrp) is int and type(red) is int and 0 < red <= rrp <= 200_000_000):
-                _LOCAL_VARIANT_ROWS[slug] = (rrp, red)
-        print(f"  [LOCAL_VARIANT] {len(_LOCAL_VARIANT_ROWS)} SKU tu batch Windows "
-              f"{batch}, age={age:.0f}s.", flush=True)
-    except Exception as error:
-        print(f"  [LOCAL_VARIANT] khong doc duoc snapshot: {error}", flush=True)
-    return _LOCAL_VARIANT_ROWS
+        loaded = {}
+        batch = os.environ.get("TGDD_BATCH_ID", "")
+        if not batch or not LOCAL_VARIANTS.exists():
+            _LOCAL_VARIANT_ROWS = loaded
+            return _LOCAL_VARIANT_ROWS
+        try:
+            snapshot = json.loads(LOCAL_VARIANTS.read_text(encoding="utf-8"))
+            at = datetime.fromisoformat(snapshot["scanned_at"].replace("Z", "+00:00"))
+            age = (datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")) - at).total_seconds()
+            if snapshot.get("batch_id") != batch or not 0 <= age <= 45 * 60:
+                print(f"  [LOCAL_VARIANT] batch/age khong hop le: age={age:.0f}s.", flush=True)
+                _LOCAL_VARIANT_ROWS = loaded
+                return _LOCAL_VARIANT_ROWS
+            for item in snapshot.get("rows", []):
+                slug, rrp, red = item.get("slug"), item.get("rrp"), item.get("red")
+                if (isinstance(slug, str) and re.fullmatch(r"[a-z0-9-]+", slug)
+                        and type(rrp) is int and type(red) is int and 0 < red <= rrp <= 200_000_000):
+                    loaded[slug] = (rrp, red)
+            print(f"  [LOCAL_VARIANT] {len(loaded)} SKU tu batch Windows "
+                  f"{batch}, age={age:.0f}s.", flush=True)
+        except Exception as error:
+            print(f"  [LOCAL_VARIANT] khong doc duoc snapshot: {error}", flush=True)
+        _LOCAL_VARIANT_ROWS = loaded
+        return _LOCAL_VARIANT_ROWS
 
 # Chot chong cao nham bien the cho cac cap ma luat is_sibling CO Y khong bat.
 # So lieu KHONG duoc viet thang trong file .py nay - xem scraper/variant_guards.json.
@@ -212,7 +243,8 @@ def fetch_model_from_brand_hub(slug, refresh=False):
     if refresh:
         # The first pass's catalog can be 15+ minutes old. A final check must
         # prove the price again from a new HTTP response.
-        _CATALOG_ITEMS.pop(slug, None)
+        with _HUB_LOCK:
+            _CATALOG_ITEMS.pop(slug, None)
     b = get_brand_from_slug(slug)
     # CONSTRAINTS 2.7 chi dinh CA HAI duong: tab thuong hieu VA danh muc tong
     # https://www.thegioididong.com/dtdd. Truoc day code chi di /dtdd khi KHONG doan duoc
@@ -225,7 +257,9 @@ def fetch_model_from_brand_hub(slug, refresh=False):
 
     for hub_url in hub_urls:
         visit_key = f"{slug}|{hub_url}"
-        if visit_key in _HUB_VISITED and not refresh:
+        with _HUB_LOCK:
+            already_visited = visit_key in _HUB_VISITED and not refresh
+        if already_visited:
             continue
         try:
             resp = http_get(hub_url)
@@ -234,7 +268,8 @@ def fetch_model_from_brand_hub(slug, refresh=False):
             # Chi danh dau "da tra cuu" khi THAT SU doc duoc trang. Truoc day danh dau ngay
             # truoc khi goi HTTP, nen mot loi mang thoang qua la khoa luon slug do suot ca
             # dot quet - lan goi sau tra None ngay ma khong he thu lai.
-            _HUB_VISITED.add(visit_key)
+            with _HUB_LOCK:
+                _HUB_VISITED.add(visit_key)
             html = resp.text
             parts = html.split('<div data-product-code="')
             for p in parts[1:]:
@@ -247,7 +282,8 @@ def fetch_model_from_brand_hub(slug, refresh=False):
                 red = round(money(price_m.group(1)) / 1000.0) * 1000 if price_m else 0
                 orig = round(money(del_m.group(1)) / 1000.0) * 1000 if del_m else red
                 if red > 0:
-                    _CATALOG_ITEMS[main_slug] = {"red": red, "rrp": orig}
+                    with _HUB_LOCK:
+                        _CATALOG_ITEMS[main_slug] = {"red": red, "rrp": orig}
                 # DA GO (09-11-2026): ba dong ep cung gia a7-pro vao _CATALOG_ITEMS. Chung mau thuan
                 # voi chinh docstring cua ham nay ("khong dung so hardcode"). Doi soat live cho thay
                 # card /dtdd-oppo da tra ve dung red=11.870.000 / del=13.490.000 cho bien the chinh
@@ -295,6 +331,14 @@ def catalog():
     global _CATALOG, _CATALOG_ITEMS
     if _CATALOG is not None:
         return _CATALOG
+    with _CATALOG_LOCK:
+        if _CATALOG is not None:
+            return _CATALOG
+        return _build_catalog_locked()
+
+
+def _build_catalog_locked():
+    global _CATALOG, _CATALOG_ITEMS
     slugs = set()
 
     # 1. Cào trực tiếp từ các tab thương hiệu trên TGDĐ
@@ -570,7 +614,11 @@ def verify_flash_rows(rows):
                     "kind": "unverified", "rule": "unverified", "banner": False,
                     "flash_src": [], "debug": reason})
 
-    for r, slug in cands:
+    doi_lock = threading.Lock()
+
+    def _verify_one(item):
+        nonlocal doi, unverified
+        r, slug = item
         exact_price_verified = False
         try:
             again = scan_one(r["url"], attempts=2, allow_hub_fallback=False)
@@ -632,27 +680,30 @@ def verify_flash_rows(rows):
                           "online": None, "total_online": None, "choice": None,
                           "kind": again_status, "rule": again_status, "banner": False,
                           "flash_src": [], "debug": f"final flash check: {again_status}"})
-                continue
-            unverified += 1
+                return
+            with doi_lock:
+                unverified += 1
             print(f"  [FLASH_VERIFY] {r['model']}: quet lai ra status={again_status}, "
                   f"de trong du lieu hien tai.", flush=True)
             mark_unverified(r, f"final flash check: {again_status}")
-            continue
+            return
         again = apply_variant_guard(r["model"], again, base_rrp_map)
         # A landing page can omit the red price in this request. The first-pass
         # price must not be carried into a final result that lacks confirmation.
         if (not exact_price_verified and not again.get("banner") and
                 (again.get("red") or 0) >= (again.get("rrp") or 0) and
                 (r.get("red") or 0) < (r.get("rrp") or 0)):
-            unverified += 1
+            with doi_lock:
+                unverified += 1
             print(f"  [FLASH_VERIFY] {r['model']}: PDP khong co gia do; de trong du lieu hien tai.", flush=True)
             mark_unverified(r, "final PDP has no red price")
-            continue
+            return
         ev = again.get("flash_src") or []
         was = bool(r.get("banner"))
         now = bool(again.get("banner"))
         if was != now or (r.get("pmh") or 0) != (again.get("pmh") or 0):
-            doi += 1
+            with doi_lock:
+                doi += 1
             print(f"  [FLASH_VERIFY] {r['model']}: banner {was} -> {now}, "
                   f"pmh {r.get('pmh')} -> {again.get('pmh')}, bang chung={ev or 'khong co'}.", flush=True)
         for k in ("status", "rrp", "red", "pmh", "online", "total_online", "choice",
@@ -660,6 +711,13 @@ def verify_flash_rows(rows):
             if k in again:
                 r[k] = again[k]
         r["flash_src"] = ev
+
+    if len(cands) <= 2 or SCAN_WORKERS <= 1:
+        for item in cands:
+            _verify_one(item)
+    else:
+        with ThreadPoolExecutor(max_workers=SCAN_WORKERS) as pool:
+            list(pool.map(_verify_one, cands))
     print(f"  [FLASH_VERIFY] Xong: {doi}/{len(cands)} dong thay doi, "
           f"{unverified} dong chua xac minh (PMH de trong).", flush=True)
     return rows
@@ -1759,38 +1817,47 @@ def main():
     rows, errors = [], 0
     base_text = alerts._base_text()
     base_rrp_map = {m.group(1): int(m.group(2)) for m in re.finditer(r'"model":\s*"([^"]+)",\s*"rrp":\s*(\d+)', base_text)}
-    for i, product in enumerate(products, 1):
-        # 3 trang đầu đều lỗi mạng = đang bị chặn IP: dừng ngay thay vì treo cả job.
-        result = scan_one(product["url"].strip(), attempts=1 if i <= 3 else 3)
-        if result["status"] == "error":
-            errors += 1
-            if errors == i == 3:
-                sys.exit("ERROR: 3 trang đầu đều không kết nối được tới thegioididong.com "
-                         "(thường do TGDĐ chặn IP của GitHub). Cần cấu hình CF_PROXY_URL/CF_PROXY_TOKEN.")
-        # Mốc giờ của riêng từng dòng: quét một phần thì nhìn vào đây biết dòng nào mới, dòng nào cũ.
+    total_products = len(products)
+
+    def _scan_product_entry(idx_prod):
+        idx, product = idx_prod
+        result = scan_one(product["url"].strip(), attempts=1 if idx <= 3 else 3)
+        is_err = 1 if result["status"] == "error" else 0
         result = apply_variant_guard(product["model"], result, base_rrp_map)
-        # DA GO (09-11-2026): truoc day o day co mot khoi ep cung
-        #     if product["model"] in ("iPhone 18 Pro Max 256GB", "iPhone 18 Pro 256GB"):
-        #         result["status"] = "chua_mo_ban"; result["pmh"] = None
-        # Khoi do ghi de len KET QUA CAO THAT, khong kem bat ky dieu kien nao, nen hai model
-        # bi ghim "chua mo ban" VINH VIEN. Khi TGDD da mo ban that (PDP co gia 41.990.000 /
-        # 38.990.000, co nut "Mua ngay", "Da ban 101,8k"), he thong van bao chua mo ban suot
-        # 24 dot quet lien tiep voi rrp/red/pmh y het nhau tung byte - dau hieu cua HANG SO,
-        # khong phai cua PHEP DO.
-        # Viec phat hien chua mo ban THAT nam o scan_one (khong co gia + trang ghi "dang ky
-        # nhan tin"/"sap ra mat"). Do la tin hieu doc tu trang, khong phai ten model.
-        # CONSTRAINTS 2.9 cam viet chot dich danh model. Khong duoc them lai khoi nay.
-        # Khong dung gia ghim tu dot cu: ket qua khong doc duoc se giu status loi.
+        # CONSTRAINTS 2.9 cam viet chot dich danh model. Khong dung gia ghim tu dot cu:
+        # ket qua khong doc duoc se giu status loi.
         row = {"model": product["model"], "url": product["url"],
                "at": datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%d-%m %H:%M"), **result}
         row = enforce_domain_invariants(row)
         if row["status"] != "active":
             row["pmh"] = None
-        rows.append(row)
-        print(f"[{i}/{len(products)}] {product['model']}: {result.get('status')} rrp={result.get('rrp')} "
+        print(f"[{idx}/{total_products}] {product['model']}: {result.get('status')} rrp={result.get('rrp')} "
               f"pmh={result.get('pmh')} online={result.get('online')} choice={result.get('choice')} "
               f"({result.get('kind', '')}/{result.get('rule', '')}) {result.get('debug', '')}", flush=True)
-        time.sleep(1.5)
+        return row, is_err
+
+    # Quét 3 trang đầu tuần tự để phát hiện sớm chặn IP trước khi bung đa luồng.
+    probe = list(enumerate(products[:3], 1))
+    for item in probe:
+        row, is_err = _scan_product_entry(item)
+        errors += is_err
+        rows.append(row)
+        if errors == item[0] == 3:
+            sys.exit("ERROR: 3 trang đầu đều không kết nối được tới thegioididong.com "
+                     "(thường do TGDĐ chặn IP của GitHub). Cần cấu hình CF_PROXY_URL/CF_PROXY_TOKEN.")
+
+    rest = list(enumerate(products[3:], 4))
+    if rest:
+        if SCAN_WORKERS <= 1:
+            for item in rest:
+                row, is_err = _scan_product_entry(item)
+                errors += is_err
+                rows.append(row)
+        else:
+            with ThreadPoolExecutor(max_workers=SCAN_WORKERS) as pool:
+                for row, is_err in pool.map(_scan_product_entry, rest):
+                    errors += is_err
+                    rows.append(row)
 
     # TGDĐ đổi đường dẫn thì ghi luôn link mới vào danh sách để lần sau khỏi phải dò lại.
     moved = {r["model"]: r["new_url"] for r in rows if r.get("new_url")}
@@ -1882,6 +1949,137 @@ def main():
     fast_check_o3(scan)
 
 
+def _clean_launch_name(raw_name):
+    s = re.sub(r"^Điện thoại\s+", "", (raw_name or "").strip(), flags=re.I)
+    # Gỡ hậu tố màu sắc ở cuối tên card (sau cấu hình GB/TB)
+    s = re.sub(r"(\b\d+\s*(?:GB|TB))\s+(?:Đen|Trắng|Xanh(?:\s+\w+)*|Tím(?:\s+\w+)*|Vàng(?:\s+\w+)*|Bạc(?:\s+\w+)*|Hồng(?:\s+\w+)*|Đỏ(?:\s+\w+)*|Xám(?:\s+\w+)*|Cam(?:\s+\w+)*|Nâu(?:\s+\w+)*|Titan(?:\s+\w+)*)$", r"\1", s, flags=re.I)
+    return " ".join(s.split())
+
+
+def _launch_brand(name, slug):
+    t = f"{name} {slug}".lower()
+    if any(w in t for w in ("iphone", "apple")):
+        return "APPLE"
+    if any(w in t for w in ("samsung", "galaxy")):
+        return "SAMSUNG"
+    if any(w in t for w in ("oppo", "reno", "find")):
+        return "OPPO"
+    if any(w in t for w in ("xiaomi", "redmi", "poco")):
+        return "MI"
+    if "vivo" in t:
+        return "Vivo"
+    if "realme" in t:
+        return "Realme"
+    if "honor" in t:
+        return "HONOR"
+    return None
+
+
+def _norm_launch_key(s):
+    s = (s or "").lower()
+    s = re.sub(r"\b(điện thoại|samsung|galaxy|oppo|apple|xiaomi|vivo|realme|honor|4g)\b", " ", s)
+    s = re.sub(r"(\d+)\s*(?:gb|g)?\s*[+/]\s*(\d+)\s*(?:gb|g|tb)?", r"\1gb\2gb", s)
+    return re.sub(r"[^a-z0-9]", "", s)
+
+
+def write_new_launches_js(scan):
+    """Quét 2 trang đầu 'Mới ra mắt' (sortType=3) trên TGDĐ để phát hiện các mẫu mới lên kệ
+    chưa có trong Master List 102 SKU (ghi ra data/new_launches.js cho Radar trên web)."""
+    try:
+        base_txt = (ROOT / "data" / "data.js").read_text(encoding="utf-8")
+        bm = re.search(r"window\.BASE\s*=\s*(\{.*?\});", base_txt, re.S)
+        base_rows = json.loads(bm.group(1)).get("rows", []) if bm else []
+        master_models = {r["model"] for r in base_rows}
+        master_keys = {(_launch_brand(r.get("brand", "") + " " + r["model"], ""), _norm_launch_key(r["model"]))
+                       for r in base_rows}
+        links_map = {}
+        if LINKS_JS.exists():
+            lm = re.search(r"window\.LINKS\s*=\s*(\{.*\});", LINKS_JS.read_text(encoding="utf-8"), re.S)
+            if lm:
+                links_map = json.loads(lm.group(1))
+        master_slugs = {
+            u.rstrip("/").rsplit("/", 1)[-1].split("?")[0].lower()
+            for m, u in links_map.items() if m in master_models and u
+        }
+        crawl_slugs = {
+            u.rstrip("/").rsplit("/", 1)[-1].split("?")[0].lower()
+            for u in links_map.values() if u
+        }
+
+        items = []
+        seen_slugs = set()
+        for page_index in range(2):
+            payload = {"pageIndex": page_index, "pageSize": 30, "provinceId": 1000,
+                       "urlCate": "/dtdd", "cateId": "42", "sortType": 3, "filters": []}
+            headers = {"Origin": "https://www.thegioididong.com",
+                       "Referer": "https://www.thegioididong.com/dtdd",
+                       "Accept": "application/json"}
+            if CF_PROXY_URL and CF_PROXY_TOKEN:
+                url = f"{CF_PROXY_URL}/fetch?url={quote(CATALOG_LIST_API, safe='')}"
+                headers["X-Proxy-Token"] = CF_PROXY_TOKEN
+            else:
+                url = CATALOG_LIST_API
+                headers.update(HEADERS)
+            resp = requests.post(url, json=payload, headers=headers, timeout=(10, 25))
+            if resp.status_code != 200:
+                break
+            prods = ((resp.json() or {}).get("data") or {}).get("products") or []
+            if not prods:
+                break
+            for p in prods:
+                raw_url = (p.get("url") or "").lstrip("/").split("?")[0]
+                if not raw_url.startswith("dtdd/"):
+                    continue
+                slug = raw_url[len("dtdd/"):].strip("/").lower()
+                if not slug or slug in seen_slugs or slug in master_slugs:
+                    continue
+                name = _clean_launch_name(p.get("name") or slug)
+                brand = _launch_brand(name, slug)
+                if not brand:
+                    continue
+                if (brand, _norm_launch_key(name)) in master_keys:
+                    continue
+                seen_slugs.add(slug)
+                p_list = p.get("productPrices") or []
+                rrp, red = None, None
+                for pr in p_list:
+                    if not isinstance(pr, dict):
+                        continue
+                    pv = to_int(pr.get("price"))
+                    sv = to_int(pr.get("sysPrice")) or pv
+                    if pv > 0:
+                        red = int(round(pv / 1000.0)) * 1000
+                        rrp = int(round(max(sv, pv) / 1000.0)) * 1000
+                        break
+                items.append({
+                    "brand": brand,
+                    "model": name,
+                    "url": f"https://www.thegioididong.com/dtdd/{slug}",
+                    "rrp": rrp,
+                    "red": red,
+                    "status": "active" if red else "sap_ra_mat",
+                    "in_crawl": slug in crawl_slugs,
+                })
+                if len(items) >= 24:
+                    break
+            if len(items) >= 24:
+                break
+
+        out = {
+            "date": scan.get("date"),
+            "scanned_at": scan.get("scanned_at") or datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).isoformat(timespec="seconds"),
+            "items": items,
+        }
+        NEW_LAUNCHES_JS.write_text(
+            "/* Tự sinh bởi scraper/scan_tgdd.py (Radar máy mới lên kệ #o=3), đừng sửa tay. */\n"
+            "window.NEW_LAUNCHES = " + json.dumps(out, ensure_ascii=False) + ";\n",
+            encoding="utf-8",
+        )
+        print(f"  [RADAR #o=3] Ghi {len(items)} máy mới chưa có trong Master List vào data/new_launches.js.", flush=True)
+    except Exception as e:
+        print(f"  [RADAR #o=3] Cảnh báo: {e}", flush=True)
+
+
 def fast_check_o3(scan):
     """Fast-check hằng ngày qua web mwg https://www.thegioididong.com/dtdd#o=3&pi=0
     đối soát nhanh giá đỏ, RRP của các model mới ra mắt / campaign layout so với latest scan."""
@@ -1924,6 +2122,7 @@ def fast_check_o3(scan):
                         print(f"  [#o=3 Warning] {r['model']}: Scan red={r.get('red')} != #o=3 red={ref['red']}", flush=True)
     except Exception as e:
         print(f"  Fast-check warning: {e}", flush=True)
+    write_new_launches_js(scan)
 
 
 if __name__ == "__main__":
