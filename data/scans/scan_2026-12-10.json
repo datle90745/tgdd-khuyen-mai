@@ -1,11 +1,11 @@
 {
  "date": "10-Dec",
- "scanned_at": "2026-12-10T15:54:54+07:00",
+ "scanned_at": "2026-12-10T17:34:28+07:00",
  "rows": [
   {
    "model": "iPhone 17 Pro Max 512GB",
    "url": "https://www.thegioididong.com/dtdd/iphone-17-pro-max-512gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 44490000,
    "red": 41490000,
@@ -23,7 +23,7 @@
   {
    "model": "iPhone 18 Pro Max 256GB",
    "url": "https://www.thegioididong.com/dtdd/iphone-18-pro-max",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 41990000,
    "red": 41490000,
@@ -41,7 +41,7 @@
   {
    "model": "iPhone 17 Pro Max 256GB",
    "url": "https://www.thegioididong.com/dtdd/iphone-17-pro-max",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 37990000,
    "red": 33990000,
@@ -59,7 +59,7 @@
   {
    "model": "iPhone 17 Pro 256GB",
    "url": "https://www.thegioididong.com/dtdd/iphone-17-pro",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 34990000,
    "red": 31990000,
@@ -77,7 +77,7 @@
   {
    "model": "iPhone Air 256GB",
    "url": "https://www.thegioididong.com/dtdd/iphone-air",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 34990000,
    "red": 22990000,
@@ -95,7 +95,7 @@
   {
    "model": "iPhone 17 256GB",
    "url": "https://www.thegioididong.com/dtdd/iphone-17",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 28990000,
    "red": 28990000,
@@ -113,7 +113,7 @@
   {
    "model": "iPhone 16 128GB",
    "url": "https://www.thegioididong.com/dtdd/iphone-16",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 24990000,
    "red": 24990000,
@@ -131,7 +131,7 @@
   {
    "model": "iPhone 15 128GB",
    "url": "https://www.thegioididong.com/dtdd/iphone-15",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 21990000,
    "red": 21990000,
@@ -149,7 +149,7 @@
   {
    "model": "Find X9 Ultra 12GB/512GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-find-x9-ultra",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 49990000,
    "red": 39990000,
@@ -167,7 +167,7 @@
   {
    "model": "Find X9s 12GB/512GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-find-x9s-12gb-512gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 31990000,
    "red": 28490000,
@@ -190,25 +190,25 @@
   {
    "model": "Reno16 Pro 5G 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-reno16-pro",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 25990000,
    "red": 22870000,
    "pmh": 3120000,
    "online": 3120000,
-   "total_online": 3120000,
-   "choice": 0,
-   "kind": "brand_tab",
+   "total_online": 5720000,
+   "choice": 2600000,
+   "kind": "moi",
    "rule": "den_tru_do",
    "banner": false,
-   "choice_in_red": true,
+   "choice_in_red": false,
    "flash_src": [],
    "subs": []
   },
   {
    "model": "Find X9s 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-find-x9s",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 29990000,
    "red": 26390000,
@@ -226,7 +226,7 @@
   {
    "model": "Reno16 5G 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-reno16-5g-8gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 18990000,
    "red": 18610000,
@@ -244,7 +244,7 @@
   {
    "model": "Reno16F 5G 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-reno16-f",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 15990000,
    "red": 15370000,
@@ -262,14 +262,14 @@
   {
    "model": "Reno16F 5G 8GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-reno16f-5g-8gb-128gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 14990000,
    "red": 13990000,
-   "pmh": 0,
+   "pmh": 500000,
    "online": 1000000,
-   "total_online": 1000000,
-   "choice": 0,
+   "total_online": 1500000,
+   "choice": 500000,
    "kind": "moi-banner",
    "rule": "flash_chon1",
    "banner": true,
@@ -285,7 +285,7 @@
   {
    "model": "A7 Pro 5G 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-a7-pro-5g-8gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 15490000,
    "red": 14180000,
@@ -302,7 +302,7 @@
   {
    "model": "A7 Pro 5G 6GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-a7-pro-5g-6gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 14490000,
    "red": 13200000,
@@ -320,7 +320,7 @@
   {
    "model": "A7 Pro 5G 8GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-a7-pro-5g-8gb-128gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 13490000,
    "red": 11870000,
@@ -338,7 +338,7 @@
   {
    "model": "A6 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-a6-8gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 11990000,
    "red": 11250000,
@@ -356,7 +356,7 @@
   {
    "model": "A6 8GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-a6-8gb-128gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 10990000,
    "red": 10470000,
@@ -374,7 +374,7 @@
   {
    "model": "A6 Pro 5G 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-a6-pro-5g-8gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 10990000,
    "red": 9990000,
@@ -397,7 +397,7 @@
   {
    "model": "A6 6GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-a6-6gb-128gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 9990000,
    "red": 8790000,
@@ -415,7 +415,7 @@
   {
    "model": "A6 Pro 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-a6-pro-8gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 9990000,
    "red": 8990000,
@@ -438,7 +438,7 @@
   {
    "model": "A6x 6GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-a6x-6gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 8990000,
    "red": 8410000,
@@ -456,7 +456,7 @@
   {
    "model": "A6x 4GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-a6x-4gb-128gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 7990000,
    "red": 7090000,
@@ -480,7 +480,7 @@
   {
    "model": "A6c 4GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-a6c-4gb-128gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:31",
    "status": "active",
    "rrp": 7090000,
    "red": 6340000,
@@ -498,7 +498,7 @@
   {
    "model": "A6x 4GB/64GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-a6x-4gb-64gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 4990000,
    "red": 4740000,
@@ -521,7 +521,7 @@
   {
    "model": "A6c 4GB/64GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-a6c-4gb-64gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 5690000,
    "red": 4970000,
@@ -539,7 +539,7 @@
   {
    "model": "S26 Ultra 5G 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-s26-ultra-12gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 40990000,
    "red": 34170000,
@@ -557,7 +557,7 @@
   {
    "model": "S26+ 5G 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-s26-plus-12gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 33990000,
    "red": 28310000,
@@ -575,7 +575,7 @@
   {
    "model": "S25 Ultra 5G 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-s25-ultra",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 33380000,
    "red": 27710000,
@@ -593,7 +593,7 @@
   {
    "model": "S26 FE 5G 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-s26-fe-8gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 21990000,
    "red": 20350000,
@@ -611,7 +611,7 @@
   {
    "model": "S25 FE 5G 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-s25-fe-5g-8gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 19690000,
    "red": 16290000,
@@ -634,7 +634,7 @@
   {
    "model": "A57 5G 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a57-12gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 16490000,
    "red": 14960000,
@@ -657,7 +657,7 @@
   {
    "model": "A57 5G 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a57-8gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 15490000,
    "red": 14180000,
@@ -675,7 +675,7 @@
   {
    "model": "A37 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a37-8gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 13990000,
    "red": 13410000,
@@ -693,7 +693,7 @@
   {
    "model": "A37 5G 6GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a37-6gb-128gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 11190000,
    "red": 10660000,
@@ -711,7 +711,7 @@
   {
    "model": "A27 8GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a27-8gb-128gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 10190000,
    "red": 8960000,
@@ -729,7 +729,7 @@
   {
    "model": "A27 6GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a27-6gb-128gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 9090000,
    "red": 8900000,
@@ -747,7 +747,7 @@
   {
    "model": "A17 5G 8GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a17-5g-8gb-128gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 8790000,
    "red": 8310000,
@@ -765,7 +765,7 @@
   {
    "model": "A17 5G 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a17-5g-8gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 7990000,
    "red": 7530000,
@@ -783,7 +783,7 @@
   {
    "model": "A17 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a17-8gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 6890000,
    "red": 6050000,
@@ -806,7 +806,7 @@
   {
    "model": "A17 8GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a17-8gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "ngung_kd",
    "debug": "final flash check: ngung_kd",
    "pmh": null,
@@ -823,7 +823,7 @@
   {
    "model": "A07 5G 4GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a07-5g-4gb-128gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 5890000,
    "red": 5770000,
@@ -841,7 +841,7 @@
   {
    "model": "A17 4GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a17-4gb-128gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 5690000,
    "red": 5000000,
@@ -859,7 +859,7 @@
   {
    "model": "A08 4GB/64GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a08-4gb-64gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 4790000,
    "red": 4690000,
@@ -877,7 +877,7 @@
   {
    "model": "A07 6GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a07-6gb-128gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 4490000,
    "red": 4200000,
@@ -895,7 +895,7 @@
   {
    "model": "A07 4GB/64GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a07-4gb-64gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 3890000,
    "red": 3310000,
@@ -919,7 +919,7 @@
   {
    "model": "Xiaomi 17 Ultra 5G 16GB/512GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-17-ultra",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "ngung_kd",
    "debug": "final flash check: ngung_kd",
    "pmh": null,
@@ -936,7 +936,7 @@
   {
    "model": "Xiaomi 17 5G 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-17",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 26990000,
    "red": 18950000,
@@ -954,7 +954,7 @@
   {
    "model": "17T Pro 5G 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-17t-pro-5g-12gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 23990000,
    "red": 19390000,
@@ -972,7 +972,7 @@
   {
    "model": "17T 5G 12GB/512GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-17t-5g-12gb-512gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 20990000,
    "red": 17240000,
@@ -990,7 +990,7 @@
   {
    "model": "17T 5G 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-17t-5g-12gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 20090000,
    "red": 16570000,
@@ -1008,7 +1008,7 @@
   {
    "model": "Redmi Note 17 Pro 5G 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-note-17-pro-5g-12gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 13490000,
    "red": 11460000,
@@ -1026,7 +1026,7 @@
   {
    "model": "Redmi Note 17 Pro 5G 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-note-17-pro-5g-8gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 12490000,
    "red": 11160000,
@@ -1044,7 +1044,7 @@
   {
    "model": "Redmi Note 17 5G 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-note-17-5g-8gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 10090000,
    "red": 9280000,
@@ -1062,7 +1062,7 @@
   {
    "model": "Redmi Note 17 5G 6GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-note-17-5g-6gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 9490000,
    "red": 7870000,
@@ -1080,7 +1080,7 @@
   {
    "model": "Redmi Note 17 6GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-note-17-4g-6gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 8290000,
    "red": 7290000,
@@ -1098,7 +1098,7 @@
   {
    "model": "Redmi Note 17 6GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-note-17-4g-6gb-128gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 7690000,
    "red": 7230000,
@@ -1116,7 +1116,7 @@
   {
    "model": "Redmi 17 4G 6GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-17-4g-6gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 7490000,
    "red": 6910000,
@@ -1134,7 +1134,7 @@
   {
    "model": "Redmi Note 15 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-note-15-8gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "ngung_kd",
    "debug": "final flash check: ngung_kd",
    "pmh": null,
@@ -1151,7 +1151,7 @@
   {
    "model": "Redmi 17 4G 4GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-17-4g-4gb-256gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 6690000,
    "red": 5680000,
@@ -1169,7 +1169,7 @@
   {
    "model": "Redmi 17 5G 4GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-17-5g-4gb-128gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 6490000,
    "red": 5960000,
@@ -1187,7 +1187,7 @@
   {
    "model": "Redmi 17 4G 4GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-17-4g-4gb-128gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 5990000,
    "red": 5490000,
@@ -1205,7 +1205,7 @@
   {
    "model": "Redmi 15 5G 4GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-15-5g-4gb-128gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 5690000,
    "red": 4570000,
@@ -1223,7 +1223,7 @@
   {
    "model": "Redmi A7 Pro 4/128G",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-a7-pro-4gb-128gb",
-   "at": "10-12 15:50",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 5290000,
    "red": 4220000,
@@ -1241,7 +1241,7 @@
   {
    "model": "Redmi 15 6GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-15-6gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "ngung_kd",
    "debug": "final flash check: ngung_kd",
    "pmh": null,
@@ -1258,7 +1258,7 @@
   {
    "model": "Redmi A7 Pro 4/64G",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-a7-pro",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 4490000,
    "red": 3510000,
@@ -1276,7 +1276,7 @@
   {
    "model": "X300 Ultra 16GB/512GB",
    "url": "https://www.thegioididong.com/dtdd/vivo-x300-ultra",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 49990000,
    "red": 36990000,
@@ -1294,7 +1294,7 @@
   {
    "model": "V70 5G 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/vivo-v70-8gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 17990000,
    "red": 16790000,
@@ -1317,7 +1317,7 @@
   {
    "model": "V80 Lite 5G 6GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/vivo-v80-lite-5g-6gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 14990000,
    "red": 13990000,
@@ -1335,7 +1335,7 @@
   {
    "model": "V70 FE 5G 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/vivo-v70-fe-8gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 13990000,
    "red": 12990000,
@@ -1351,15 +1351,14 @@
     "quota",
     "fs-class",
     "orange",
-    "keyword",
-    "hub"
+    "keyword"
    ],
    "subs": []
   },
   {
    "model": "V80 Lite 5G 6GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/vivo-v80-lite-5g-6gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 12990000,
    "red": 11790000,
@@ -1383,7 +1382,7 @@
   {
    "model": "V60 Lite 5G 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/vivo-v60-lite-8gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 10490000,
    "red": 8690000,
@@ -1406,7 +1405,7 @@
   {
    "model": "Y31d 8GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/vivo-y31d-8gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 10090000,
    "red": 8880000,
@@ -1424,7 +1423,7 @@
   {
    "model": "Y31d 6GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/vivo-y31d-6gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 8990000,
    "red": 7910000,
@@ -1442,7 +1441,7 @@
   {
    "model": "Y39 5G 8GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/vivo-y39-5g",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 7360000,
    "red": 6490000,
@@ -1465,7 +1464,7 @@
   {
    "model": "Y11d 6GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/vivo-y11d-6gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "tam_het_hang",
    "debug": "final flash check: tam_het_hang",
    "pmh": null,
@@ -1482,7 +1481,7 @@
   {
    "model": "Y11d 4GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/vivo-y11d-4gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 7990000,
    "red": 7030000,
@@ -1500,7 +1499,7 @@
   {
    "model": "Y05 4GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/vivo-y05-4gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 5990000,
    "red": 5490000,
@@ -1523,7 +1522,7 @@
   {
    "model": "Y05 4GB/64GB",
    "url": "https://www.thegioididong.com/dtdd/vivo-y05-4gb-64gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 4990000,
    "red": 4890000,
@@ -1541,7 +1540,7 @@
   {
    "model": "16 Pro 5G 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/realme-16-pro-5g-12gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 14490000,
    "red": 12590000,
@@ -1564,7 +1563,7 @@
   {
    "model": "16 5G 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/realme-16-5g-12gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 14490000,
    "red": 12290000,
@@ -1587,7 +1586,7 @@
   {
    "model": "16 5G 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/realme-16-5g-8gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 13990000,
    "red": 12570000,
@@ -1605,7 +1604,7 @@
   {
    "model": "16T 5G 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/realme-16t-5g-8gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 12990000,
    "red": 11690000,
@@ -1629,7 +1628,7 @@
   {
    "model": "16T 5G 8GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/realme-16t-5g-8gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 11990000,
    "red": 10050000,
@@ -1647,7 +1646,7 @@
   {
    "model": "C100 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/realme-c100-4g-8gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 9990000,
    "red": 9090000,
@@ -1665,7 +1664,7 @@
   {
    "model": "C100 4G 8GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/realme-c100-4g-8gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 9290000,
    "red": 8420000,
@@ -1688,7 +1687,7 @@
   {
    "model": "C85 5G 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/realme-c85-5g-8gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 8490000,
    "red": 6860000,
@@ -1711,7 +1710,7 @@
   {
    "model": "C100 4G 6GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/realme-c100-4g-6gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 8790000,
    "red": 7710000,
@@ -1729,7 +1728,7 @@
   {
    "model": "C85 Pro 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/realme-c85-pro-8gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 7690000,
    "red": 6600000,
@@ -1752,7 +1751,7 @@
   {
    "model": "C100x 6GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/realme-c100x-6gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 8290000,
    "red": 7270000,
@@ -1770,7 +1769,7 @@
   {
    "model": "C100x 4GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/realme-c100x-4gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 7290000,
    "red": 6620000,
@@ -1793,7 +1792,7 @@
   {
    "model": "C100i 4G 4GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/realme-c100i-4gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 6290000,
    "red": 5870000,
@@ -1816,7 +1815,7 @@
   {
    "model": "C85 8GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/realme-c85-8gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 6290000,
    "red": 5370000,
@@ -1839,7 +1838,7 @@
   {
    "model": "C100i 4GB/64GB",
    "url": "https://www.thegioididong.com/dtdd/realme-c100i-4gb-64gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 5290000,
    "red": 4920000,
@@ -1857,7 +1856,7 @@
   {
    "model": "Redmi Note 17 Pro 5G 6GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-note-17-pro-5g-6gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 11490000,
    "red": 10210000,
@@ -1875,7 +1874,7 @@
   {
    "model": "A18 8GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a18-8gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 8490000,
    "red": 8120000,
@@ -1893,7 +1892,7 @@
   {
    "model": "Galaxy A18 6GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a18-6gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 7190000,
    "red": 7040000,
@@ -1911,7 +1910,7 @@
   {
    "model": "A18 4G/128GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a18-4gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 6590000,
    "red": 6250000,
@@ -1929,7 +1928,7 @@
   {
    "model": "Galaxy A07s 4GB/64GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a07s-4gb-64gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 4190000,
    "red": 3680000,
@@ -1947,7 +1946,7 @@
   {
    "model": "iPhone 18 Pro 256GB",
    "url": "https://www.thegioididong.com/dtdd/iphone-18-pro",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 38990000,
    "red": 38990000,
@@ -1965,7 +1964,7 @@
   {
    "model": "iPhone Duo 256GB",
    "url": "https://www.thegioididong.com/dtdd/iphone-duo",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 64990000,
    "red": 64990000,
@@ -1983,30 +1982,25 @@
   {
    "model": "Galaxy A26 5G 8+256GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a26",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 8390000,
-   "red": 7230000,
-   "pmh": 400000,
-   "online": 1160000,
-   "total_online": 1560000,
+   "red": 7820000,
+   "pmh": 570000,
+   "online": 570000,
+   "total_online": 970000,
    "choice": 400000,
-   "kind": "moi-banner",
-   "rule": "flash_chon1",
-   "banner": true,
+   "kind": "moi",
+   "rule": "den_tru_do",
+   "banner": false,
    "choice_in_red": false,
-   "flash_src": [
-    "quota",
-    "fs-class",
-    "orange",
-    "keyword"
-   ],
+   "flash_src": [],
    "subs": []
   },
   {
    "model": "Redmi Note 17 Pro Max 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-note-17-pro-max-8gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 15990000,
    "red": 14190000,
@@ -2024,7 +2018,7 @@
   {
    "model": "Note 80 4GB/64GB",
    "url": "https://www.thegioididong.com/dtdd/realme-note-80-4gb-64gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 4690000,
    "red": 4150000,
@@ -2042,7 +2036,7 @@
   {
    "model": "Galaxy A08 4+128GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a08-4gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 5590000,
    "red": 4910000,
@@ -2060,7 +2054,7 @@
   {
    "model": "X500 Pro Max 12GB/512GB",
    "url": "https://www.thegioididong.com/dtdd/vivo-x500-pro-max-12gb-512gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 49990000,
    "red": 42990000,
@@ -2078,7 +2072,7 @@
   {
    "model": "X500 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/vivo-x500-12gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 34990000,
    "red": 30290000,
@@ -2096,7 +2090,7 @@
   {
    "model": "V60 5G 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/vivo-v60-12gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 15990000,
    "red": 13090000,
@@ -2112,14 +2106,15 @@
     "quota",
     "fs-class",
     "orange",
-    "keyword"
+    "keyword",
+    "hub"
    ],
    "subs": []
   },
   {
    "model": "Y05e 4GB/64GB",
    "url": "https://www.thegioididong.com/dtdd/vivo-y05e-4gb-64gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 4490000,
    "red": 4260000,
@@ -2142,7 +2137,7 @@
   {
    "model": "Galaxy Z Fold8 Ultra 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-z-fold8-ultra-12gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 52990000,
    "red": 50930000,
@@ -2160,7 +2155,7 @@
   {
    "model": "Galaxy Z Fold8 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-z-fold8-12gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 46990000,
    "red": 40050000,
@@ -2178,7 +2173,7 @@
   {
    "model": "Galaxy Z Flip8 5G 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-z-flip8-12gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 31990000,
    "red": 30350000,
@@ -2196,7 +2191,7 @@
   {
    "model": "S26 5G 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-s26-12gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 29990000,
    "red": 22390000,
@@ -2214,7 +2209,7 @@
   {
    "model": "S26 FE 5G 8GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-s26-fe-8gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 18990000,
    "red": 17410000,
@@ -2232,7 +2227,7 @@
   {
    "model": "Galaxy A57 5G 8GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/samsung-galaxy-a57-8gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 13490000,
    "red": 12720000,
@@ -2250,7 +2245,7 @@
   {
    "model": "Find N6 5G 16GB/512GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-find-n6",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 64990000,
    "red": 54690000,
@@ -2268,7 +2263,7 @@
   {
    "model": "Find X10 Pro Max 5G 16GB/512GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-find-x10-pro-max-16gb-512gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:33",
    "status": "active",
    "rrp": 49990000,
    "red": 45990000,
@@ -2289,7 +2284,7 @@
   {
    "model": "Find X10 5G 12GB/512GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-find-x10-12gb-512gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:33",
    "status": "active",
    "rrp": 39990000,
    "red": 36190000,
@@ -2310,7 +2305,7 @@
   {
    "model": "Find X10 5G 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-find-x10-12gb-256gb",
-   "at": "10-12 15:52",
+   "at": "10-12 17:33",
    "status": "active",
    "rrp": 34990000,
    "red": 31290000,
@@ -2327,7 +2322,7 @@
   {
    "model": "A6t Pro 8GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-a6t-pro-8gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 10990000,
    "red": 10770000,
@@ -2345,7 +2340,7 @@
   {
    "model": "A6t 4GB/64GB",
    "url": "https://www.thegioididong.com/dtdd/oppo-a6t-4gb-64gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 4990000,
    "red": 4690000,
@@ -2363,7 +2358,7 @@
   {
    "model": "POCO X8s 5G 12GB/512GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-poco-x8s-12gb-512gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 15490000,
    "red": 14180000,
@@ -2381,7 +2376,7 @@
   {
    "model": "POCO X8s 5G 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-poco-x8s-8gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 12990000,
    "red": 11730000,
@@ -2399,7 +2394,7 @@
   {
    "model": "POCO C95 Pro 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-poco-c95-pro-8gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 7690000,
    "red": 7136000,
@@ -2417,7 +2412,7 @@
   {
    "model": "POCO C95 Pro 6GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-poco-c95-pro-6gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:32",
    "status": "active",
    "rrp": 6490000,
    "red": 5960000,
@@ -2435,7 +2430,7 @@
   {
    "model": "Redmi Note 17 Pro Max 5G 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-note-17-pro-max-12gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:33",
    "status": "active",
    "rrp": 16990000,
    "red": 14440000,
@@ -2453,7 +2448,7 @@
   {
    "model": "Redmi Note 17 Pro 5G 6GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-note-17-pro-5g-6gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:33",
    "status": "active",
    "rrp": 10990000,
    "red": 9520000,
@@ -2471,7 +2466,7 @@
   {
    "model": "Redmi Note 17 5G 6GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-note-17-5g-6gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:33",
    "status": "active",
    "rrp": 8990000,
    "red": 8510000,
@@ -2489,7 +2484,7 @@
   {
    "model": "Redmi Note 17 4G 4GB/128GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-note-17-4g-4gb-128gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:33",
    "status": "active",
    "rrp": 6990000,
    "red": 6550000,
@@ -2507,7 +2502,7 @@
   {
    "model": "Redmi A7 3GB/64GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-redmi-a7-3gb-64gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:33",
    "status": "active",
    "rrp": 4090000,
    "red": 3280000,
@@ -2525,7 +2520,7 @@
   {
    "model": "C01 4GB/64GB",
    "url": "https://www.thegioididong.com/dtdd/realme-c01-4gb-64gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:33",
    "status": "active",
    "rrp": 5990000,
    "red": 5190000,
@@ -2543,7 +2538,7 @@
   {
    "model": "P4 Power 5G 12GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/realme-p4-power-5g-12gb-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:33",
    "status": "active",
    "rrp": 15990000,
    "red": 12490000,
@@ -2566,7 +2561,7 @@
   {
    "model": "iPhone 17e 256GB",
    "url": "https://www.thegioididong.com/dtdd/iphone-17e-256gb",
-   "at": "10-12 15:51",
+   "at": "10-12 17:33",
    "status": "active",
    "rrp": 21990000,
    "red": 21990000,
@@ -2584,7 +2579,7 @@
   {
    "model": "18 Pro Max 12GB/512GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-18-pro-max-12gb-512gb",
-   "at": "10-12 15:52",
+   "at": "10-12 17:33",
    "status": "active",
    "rrp": 47990000,
    "red": 43030000,
@@ -2601,7 +2596,7 @@
   {
    "model": "18 Pro 5G 12GB/512GB",
    "url": "https://www.thegioididong.com/dtdd/xiaomi-18-pro-12gb-512gb",
-   "at": "10-12 15:52",
+   "at": "10-12 17:33",
    "status": "active",
    "rrp": 44990000,
    "red": 40090000,
@@ -2618,7 +2613,7 @@
   {
    "model": "V80 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/vivo-v80-8gb-256gb",
-   "at": "10-12 15:52",
+   "at": "10-12 17:33",
    "status": "active",
    "rrp": 24990000,
    "red": 21990000,
@@ -2635,7 +2630,7 @@
   {
    "model": "vivo V80 FE 8GB/256GB",
    "url": "https://www.thegioididong.com/dtdd/vivo-v80-fe-8gb-256gb",
-   "at": "10-12 15:52",
+   "at": "10-12 17:33",
    "status": "active",
    "rrp": 21990000,
    "red": 19350000,
