@@ -28,3 +28,30 @@ jobs:
               match:rows.length,prices:rows.map(x => x.productPrices?.map(y => ({rrp:y.sysPrice,red:y.price,buy:y.isCanBuy})))}));
           }
           JS
+      - name: Đọc giá đang hiển thị trên card #o=3
+        env:
+          CF_PROXY_URL: ${{ secrets.CF_PROXY_URL }}
+          CF_PROXY_TOKEN: ${{ secrets.CF_PROXY_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          for (const [page, ids] of [[1, ['210047']], [2, ['209999', '209501']]]) {
+            const target = `https://www.thegioididong.com/Category/FilterProductBox?c=42&o=3&pi=${page}`;
+            const url = `${process.env.CF_PROXY_URL}/fetch?url=${encodeURIComponent(target)}`;
+            const response = await fetch(url, {method: 'POST', headers: {
+              'X-Proxy-Token': process.env.CF_PROXY_TOKEN,
+              'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+              'X-Requested-With': 'XMLHttpRequest',
+              Referer: 'https://www.thegioididong.com/dtdd'
+            }, body: 'IsParentCate=False&IsShowCompare=True&prevent=true'});
+            const body = await response.json();
+            const html = body.listproducts || '';
+            for (const id of ids) {
+              const marker = `data-id="${id}"`;
+              const start = html.indexOf(marker);
+              const card = start >= 0 ? html.slice(start, html.indexOf('</li>', start) + 5) : '';
+              const plain = card.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 350);
+              console.log(JSON.stringify({id, page, http: response.status, htmlLength: html.length,
+                found: start >= 0, plain}));
+            }
+          }
+          JS
