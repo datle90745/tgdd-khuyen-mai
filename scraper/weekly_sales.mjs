@@ -72,8 +72,20 @@ export function buildReport(previous, current) {
       increaseHigh:peers.reduce((s,r)=>s+r.sales.high,0),
       medianLow:peerLow, medianHigh:peerHigh});
   }
+  const pmhGroups=[];
+  for (const name of Object.keys(groups)) for (const direction of ['Tăng','Giảm','Không đổi']) {
+    const members=groups[name].filter(r=>r.master&&r.pmh&&
+      (r.pmh.change>0?'Tăng':r.pmh.change<0?'Giảm':'Không đổi')===direction);
+    if(!members.length) continue;
+    const middle=values=>values.sort((a,b)=>a-b)[Math.floor((values.length-1)/2)];
+    pmhGroups.push({segment:name,direction,count:members.length,
+      increaseLow:members.reduce((sum,r)=>sum+r.sales.low,0),
+      increaseHigh:members.reduce((sum,r)=>sum+r.sales.high,0),
+      medianLow:middle(members.map(r=>r.sales.low)),
+      medianHigh:middle(members.map(r=>r.sales.high))});
+  }
   return {week:current.week, from:previous.scannedAt, to:current.scannedAt,
     total:rows.length, withSold:rows.filter(r=>r.sold).length,
     comparable:rows.filter(r=>r.sales?.state==='comparable').length,
-    tracked:rows.filter(r=>r.master).length, rows, segments};
+    tracked:rows.filter(r=>r.master).length, rows, segments, pmhGroups};
 }

@@ -378,6 +378,8 @@ pre{background:var(--soft);padding:12px;border-radius:8px;overflow:auto;margin:0
     <small>Số này là tổng tích lũy hiển thị trên thẻ sản phẩm và có thể gộp các biến thể; PMH là của SKU khớp URL. Số có “k” được làm tròn nên mức tăng là một khoảng ước lượng. Chỉ so cùng ID và URL sản phẩm giữa hai tuần; SKU mới, mất số bán hoặc bộ đếm giảm sẽ không được tính là bán 0. Mức bán nhanh/chậm so với trung vị cùng phân khúc, không chứng minh PMH gây ra thay đổi doanh số.</small>
   </div>
   <div class="panel tablewrap"><table id="sales-segments"></table></div>
+  <h3>PMH và sức bán trong từng phân khúc</h3>
+  <div class="panel tablewrap"><table id="sales-pmh-groups"></table></div>
   <div class="panel filters" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
     <label>Tuần <select id="sales-week"></select></label>
     <label>Phân khúc <select id="sales-segment"><option value="">Tất cả</option></select></label>
@@ -2680,6 +2682,12 @@ function renderWeeklySales(){
   const range=(low,high)=>low==null?'–':low===high?fmt(low):`${fmt(low)}–${fmt(high)}`;
   $("sales-segments").innerHTML='<thead><tr><th>Phân khúc</th><th class="n">Card có số bán</th><th class="n">So được 2 tuần</th><th class="n">Tăng cộng gộp (ước lượng)</th><th class="n">Trung vị tăng/card</th></tr></thead><tbody>'+
     segs.map(s=>{const g=summaryBySeg.get(s)||{};return `<tr><td>${esc(s)}</td><td class="n">${rows.filter(r=>r.segment===s&&r.sold).length}</td><td class="n">${g.comparable||0}</td><td class="n">${g.comparable?range(g.increaseLow,g.increaseHigh):'–'}</td><td class="n">${g.comparable?range(g.medianLow,g.medianHigh):'–'}</td></tr>`}).join('')+'</tbody>';
+  const pmhGroups=report?.pmhGroups||[];
+  $("sales-pmh-groups").innerHTML=pmhGroups.length?
+    '<thead><tr><th>Phân khúc</th><th>PMH tuần này</th><th class="n">SKU so được</th><th class="n">Tổng bán tăng (ước lượng)</th><th class="n">Trung vị tăng/SKU</th></tr></thead><tbody>'+
+    pmhGroups.sort((a,b)=>SEG_ORDER.indexOf(a.segment)-SEG_ORDER.indexOf(b.segment)).map(g=>
+      `<tr><td>${esc(g.segment)}</td><td>${esc(g.direction)}</td><td class="n">${g.count}</td><td class="n">${range(g.increaseLow,g.increaseHigh)}</td><td class="n">${range(g.medianLow,g.medianHigh)}</td></tr>`).join('')+'</tbody>':
+    '<tbody><tr><td>Chưa có hai mốc tuần và PMH cùng kỳ để so sánh.</td></tr></tbody>';
   const query=$("sales-search").value.trim().toLocaleLowerCase('vi-VN');
   const filtered=rows.filter(r=>(!selector.value||r.segment===selector.value)&&
     (!$('sales-master').checked||r.master)&&

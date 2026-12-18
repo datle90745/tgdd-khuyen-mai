@@ -24,6 +24,8 @@ const report=buildReport(before,after);
 assert.equal(report.comparable,1);
 assert.deepEqual(report.rows[0].sales,{state:'comparable',low:20,high:20});
 assert.equal(report.rows[0].pmh.change,200000);
+assert.deepEqual(report.pmhGroups,[{segment:'5-7M',direction:'Tăng',count:1,
+  increaseLow:20,increaseHigh:20,medianLow:20,medianHigh:20}]);
 assert.equal(report.rows[1].sales,null); // same ID, different SKU URL
 assert.equal(report.rows[2].sales,null); // absent last week
 const source=fs.readFileSync(new URL('../data/sales_weekly.js',import.meta.url),'utf8');
