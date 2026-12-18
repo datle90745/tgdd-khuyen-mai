@@ -135,11 +135,14 @@ export default {
     }).catch(error=>{console.error(`weekly sales error: ${error.message}`);throw error;}));
   },
   async fetch(request, env) {
-    if (new URL(request.url).pathname !== '/health' || request.method !== 'GET') {
+    const pathname=new URL(request.url).pathname;
+    if (!['/health','/health/weekly'].includes(pathname) || request.method !== 'GET') {
       return new Response('Not found', {status: 404});
     }
     try {
-      const result = await checkScanner(env, fetch, Date.now(), true);
+      const result = pathname==='/health/weekly' ?
+        await checkWeeklySales(env, fetch, Date.now(), true) :
+        await checkScanner(env, fetch, Date.now(), true);
       return Response.json(result, {headers: {'Cache-Control': 'no-store'}});
     } catch (error) {
       return Response.json({state: 'error', message: error.message}, {status: 503,
