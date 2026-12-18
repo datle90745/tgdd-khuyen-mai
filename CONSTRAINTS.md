@@ -4,6 +4,8 @@
 
 - Lưu `totalSold` từ mọi trang `GetproductCateV2` của `/dtdd`, xác nhận số card thu được bằng `totalProduct` trước khi xuất bản. Lỗi hoặc thiếu trang phải làm hỏng lượt quét, không giữ dữ liệu cũ rồi đóng dấu mới.
 - “Đã bán” là số tích lũy hiển thị trên card, có thể gộp biến thể. Số dạng `k` là số làm tròn: lưu cả nguyên văn và khoảng giá trị, không trình bày hiệu số như số bán chính xác.
+- Chuẩn hóa hãng từ `brand.brandName` của API trước khi lưu; màu máy lấy từ `variantName` của card. Màu dùng để lọc card, không được diễn giải `totalSold` thành doanh số riêng của màu đó.
+- Card chưa có giá hoặc chưa công bố `totalSold` nằm ở bảng theo dõi riêng, không lẫn vào bảng đánh giá sức bán và không được suy ra là bán 0 máy.
 - Chỉ tính mức tăng khi cùng ID và URL card có số bán ở cả hai tuần; card mới, card biến mất, không công bố số bán hoặc bộ đếm giảm đều không được tính bằng 0.
 - Đối chiếu PMH chỉ với SKU Master List có URL khớp chính xác và snapshot PMH cùng mốc còn trong 12 giờ, trạng thái `active`. Kết luận nhanh/chậm chỉ là so sánh với trung vị cùng phân khúc; không suy diễn PMH là nguyên nhân bán tăng/giảm.
 - Lịch GitHub thứ Năm, thứ Sáu dự phòng; Cloudflare Watchdog kiểm tra thiếu snapshot tuần và gọi lại workflow. Cả hai chạy trên cloud, không cần máy Windows bật.

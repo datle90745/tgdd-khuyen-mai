@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {buildReport, isoWeek, segment, soldRange} from './weekly_sales.mjs';
+import {availability, brandName, buildReport, isoWeek, productColor, segment, soldRange} from './weekly_sales.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const api='https://api.thegioididong.com/gw/bus-tgdd-tmdt/api/Cate/GetproductCateV2';
@@ -115,9 +115,12 @@ async function main() {
     const url=cleanUrl(product.url), master=masterByUrl.get(url), pmh=master?pmhRows.get(url):null;
     const sold=soldRange(product.totalSold);
     const rrp=(pmh?.rrp>0?pmh.rrp:priceOf(product));
-    return {id:String(product.id), url, name:product.name, brand:master?.brand||product.brand||null,
+    const row={id:String(product.id), url, name:product.name,
+      brand:brandName(master?.brand||product.brand), color:productColor(product.variantName),
       master:master?.model||null, segment:segment(rrp), rrp,
       soldText:product.totalSold||null, sold, pmh:pmh?.pmh??null};
+    row.availability=availability(row);
+    return row;
   });
   const snapshot={week, scannedAt, pmhAt, source:'https://www.thegioididong.com/dtdd',
     totalProduct:products.length, rows};

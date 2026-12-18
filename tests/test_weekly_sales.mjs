@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {buildReport,isoWeek,segment,soldRange,weeklyDelta} from '../scraper/weekly_sales.mjs';
+import {availability,brandName,buildReport,isoWeek,productColor,segment,soldRange,weeklyDelta} from '../scraper/weekly_sales.mjs';
 
 assert.deepEqual(soldRange('Đã bán 347'),{low:347,high:347});
 assert.deepEqual(soldRange('Đã bán 149,8k'),{low:149700,high:149899});
@@ -9,6 +9,15 @@ assert.equal(soldRange(''),null);
 assert.equal(soldRange('Đã bán ???'),null);
 assert.equal(segment(30_000_000),'20-30M');
 assert.equal(segment(30_000_001),'>30M');
+assert.equal(brandName({brandName:'vivo'}),'Vivo');
+assert.equal(brandName({brandName:'iPhone (Apple)'}),'Apple');
+assert.equal(brandName('OPPO'),'OPPO');
+assert.equal(productColor('6GB/128GB/Nâu Đỏ'),'Nâu đỏ');
+assert.equal(productColor('512 GB/Đen'),'Đen');
+assert.equal(productColor('6GB/128GB'),null);
+assert.equal(availability({rrp:null,sold:null}),'Chưa có giá và chưa công bố số bán');
+assert.equal(availability({rrp:7000000,sold:null}),'Chưa công bố số bán');
+assert.equal(availability({rrp:7000000,sold:{low:10,high:10}}),null);
 assert.equal(isoWeek(new Date('2027-01-01T00:00:00Z')),'2026-W53');
 assert.deepEqual(weeklyDelta({low:100,high:100},{low:130,high:130}),
   {state:'comparable',low:30,high:30});
@@ -35,6 +44,11 @@ for(const snapshot of published.snapshots){
   assert.equal(new Set(snapshot.rows.map(r=>r.id)).size,snapshot.rows.length);
   assert.equal(new Set(snapshot.rows.map(r=>r.url)).size,snapshot.rows.length);
   assert.ok(Date.parse(snapshot.scannedAt));
-  for(const row of snapshot.rows) assert.deepEqual(row.sold,soldRange(row.soldText));
+  for(const row of snapshot.rows) {
+    assert.deepEqual(row.sold,soldRange(row.soldText));
+    assert.equal(typeof row.brand,'string');
+    assert.ok(row.color===null||typeof row.color==='string');
+    assert.equal(row.availability,availability(row));
+  }
 }
 console.log('weekly sales parsing, rounding, SKU identity and PMH comparison: PASS');

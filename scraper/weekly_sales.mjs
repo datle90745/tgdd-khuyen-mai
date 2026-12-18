@@ -24,6 +24,34 @@ export function segment(price) {
     price < 2e7 ? '15-20M' : price <= 3e7 ? '20-30M' : '>30M';
 }
 
+export function brandName(value) {
+  const raw=typeof value==='string' ? value : value?.brandName;
+  if(typeof raw!=='string'||!raw.trim()) return 'Chưa rõ';
+  const name=raw.trim();
+  if(/^(vivo)$/i.test(name)) return 'Vivo';
+  if(/^(iphone \(apple\)|apple)$/i.test(name)) return 'Apple';
+  if(/^(honor)$/i.test(name)) return 'Honor';
+  if(/^(oppo)$/i.test(name)) return 'OPPO';
+  if(/^(realme)$/i.test(name)) return 'Realme';
+  return name;
+}
+
+export function productColor(variantName) {
+  if(typeof variantName!=='string'||!variantName.trim()) return null;
+  const parts=variantName.split('/');
+  const last=parts.at(-1)?.trim();
+  if(!last||/\d|\b(?:GB|TB)\b/i.test(last)) return null;
+  return last.toLocaleLowerCase('vi-VN').replace(/^./u,c=>c.toLocaleUpperCase('vi-VN'));
+}
+
+export function availability(row) {
+  const priced=Number.isFinite(row.rrp)&&row.rrp>0;
+  const sold=!!row.sold;
+  if(priced&&sold) return null;
+  if(!priced&&!sold) return 'Chưa có giá và chưa công bố số bán';
+  return priced?'Chưa công bố số bán':'Chưa có giá';
+}
+
 export function weeklyDelta(before, after) {
   if (!before || !after) return null;
   if (after.high < before.low) return {state:'reset'};
