@@ -6,6 +6,12 @@ on:
     - cron: '37 2 * * 4'
     - cron: '37 2 * * 5'
   workflow_dispatch:
+    inputs:
+      refresh_week:
+        description: 'Quét lại tuần hiện tại để kiểm thử hoặc sửa lỗi'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -31,7 +37,13 @@ jobs:
         env:
           CF_PROXY_URL: ${{ secrets.CF_PROXY_URL }}
           CF_PROXY_TOKEN: ${{ secrets.CF_PROXY_TOKEN }}
-        run: node scraper/scan_weekly_sales.mjs
+          REFRESH_WEEK: ${{ inputs.refresh_week }}
+        run: |
+          if [ "$REFRESH_WEEK" = 'true' ]; then
+            node scraper/scan_weekly_sales.mjs --force
+          else
+            node scraper/scan_weekly_sales.mjs
+          fi
       - name: Kiểm định snapshot vừa quét
         run: node tests/test_weekly_sales.mjs
       - name: Lưu dữ liệu tuần lên trang GitHub Pages
