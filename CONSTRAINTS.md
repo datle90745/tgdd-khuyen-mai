@@ -1,5 +1,13 @@
 # CONSTRAINTS: Ràng Buộc Kỹ Thuật & Nghiệp Vụ Dự Án TGDD-KHUYEN-MAI
 
+## Số bán theo tuần từ danh mục TGDĐ
+
+- Lưu `totalSold` từ mọi trang `GetproductCateV2` của `/dtdd`, xác nhận số card thu được bằng `totalProduct` trước khi xuất bản. Lỗi hoặc thiếu trang phải làm hỏng lượt quét, không giữ dữ liệu cũ rồi đóng dấu mới.
+- “Đã bán” là số tích lũy hiển thị trên card, có thể gộp biến thể. Số dạng `k` là số làm tròn: lưu cả nguyên văn và khoảng giá trị, không trình bày hiệu số như số bán chính xác.
+- Chỉ tính mức tăng khi cùng ID và URL card có số bán ở cả hai tuần; card mới, card biến mất, không công bố số bán hoặc bộ đếm giảm đều không được tính bằng 0.
+- Đối chiếu PMH chỉ với SKU Master List có URL khớp chính xác và snapshot PMH cùng mốc còn trong 12 giờ, trạng thái `active`. Kết luận nhanh/chậm chỉ là so sánh với trung vị cùng phân khúc; không suy diễn PMH là nguyên nhân bán tăng/giảm.
+- Lịch GitHub thứ Năm, thứ Sáu dự phòng; Cloudflare Watchdog kiểm tra thiếu snapshot tuần và gọi lại workflow. Cả hai chạy trên cloud, không cần máy Windows bật.
+
 > Tài liệu chuẩn hóa theo phương pháp **Constraint-Driven Development** (Addy Osmani - `agent-skills`).
 > Quyết định một lần, thực thi vĩnh viễn trên toàn bộ hệ thống. Mọi AI Agent hay lập trình viên không được tự ý hạ thấp tiêu chuẩn hoặc sửa đổi trái ngược quy tắc.
 

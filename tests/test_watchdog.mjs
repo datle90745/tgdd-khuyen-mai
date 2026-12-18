@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {checkScanner, latestAgeMs} from '../cloudflare-watchdog.mjs';
+import {checkScanner, checkWeeklySales, latestAgeMs} from '../cloudflare-watchdog.mjs';
 
 const now = Date.parse('2026-11-12T12:00:00Z');
 const env = {GH_DISPATCH_TOKEN: 'test-secret'};
@@ -51,3 +51,32 @@ assert.equal(t.calls.length, 3);
 t = mock(latest(190), [], 401);
 await assert.rejects(checkScanner(env, t.request, now), /GitHub dispatch HTTP 401/);
 console.log('CLOUD_WATCHDOG_PASS');
+
+const weeklyNow=Date.parse('2026-12-24T03:00:00Z'); // Thursday 10:00 VN
+const weeklySource=week=>`window.SALES_WEEKLY = ${JSON.stringify({snapshots:[
+  {week,totalProduct:168}]})};`;
+function weeklyMock(week,runs=[]) {
+  const calls=[];
+  const request=async(url,options={})=>{
+    calls.push({url:String(url),method:options.method||'GET'});
+    if(String(url).includes('raw.githubusercontent.com')) return new Response(weeklySource(week));
+    if(String(url).endsWith('/dispatches')) return new Response(null,{status:204});
+    return Response.json({workflow_runs:runs});
+  };
+  return {request,calls};
+}
+let w=weeklyMock('2026-W52');
+assert.deepEqual(await checkWeeklySales(env,w.request,weeklyNow),{state:'fresh',week:'2026-W52'});
+assert.equal(w.calls.length,1);
+w=weeklyMock('2026-W51');
+assert.equal((await checkWeeklySales(env,w.request,weeklyNow,true)).state,'would_dispatch');
+assert.equal(w.calls.length,2);
+w=weeklyMock('2026-W51',[{status:'in_progress'}]);
+assert.equal((await checkWeeklySales(env,w.request,weeklyNow)).state,'running');
+w=weeklyMock('2026-W51');
+assert.equal((await checkWeeklySales(env,w.request,weeklyNow)).state,'dispatched');
+assert.equal(w.calls.at(-1).method,'POST');
+w=weeklyMock('2026-W51');
+assert.equal((await checkWeeklySales(env,w.request,Date.parse('2026-12-24T01:00:00Z'))).state,'not_due');
+assert.equal(w.calls.length,0);
+console.log('WEEKLY_WATCHDOG_PASS');

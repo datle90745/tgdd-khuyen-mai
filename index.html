@@ -15,6 +15,7 @@
 <script src="data/scans.js?v=sync_20261218_1710"></script>
 <script src="data/latest.js?v=sync_20261218_1710"></script>
 <script src="data/links.js?v=sync_20261218_1710"></script>
+<script src="data/sales_weekly.js?v=sync_20261218_1710"></script>
 <script src="data/rises.js?v=sync_20261218_1710"></script>
 <script src="data/fpt.js?v=sync_20261218_1710"></script>
 <script src="data/alerts.js?v=sync_20261218_1710"></script>
@@ -327,6 +328,7 @@ pre{background:var(--soft);padding:12px;border-radius:8px;overflow:auto;margin:0
 <nav class="tabs" role="tablist">
   <button role="tab" aria-selected="true" data-tab="latest">Tra cứu mới nhất</button>
   <button role="tab" aria-selected="false" data-tab="history">Lịch sử theo đợt quét</button>
+  <button role="tab" aria-selected="false" data-tab="sales">Sức bán theo tuần</button>
   <button role="tab" aria-selected="false" data-tab="rise"><span id="tab-rise-icon" style="margin-right:4px">&#128274;</span> Lịch sử tăng giá</button>
   <button role="tab" aria-selected="false" data-tab="market">Toàn thị trường</button>
   <button role="tab" aria-selected="false" data-tab="compare">So sánh 2 máy</button>
@@ -367,6 +369,23 @@ pre{background:var(--soft);padding:12px;border-radius:8px;overflow:auto;margin:0
     </div>
   </div>
   <div class="panel tablewrap"><table class="matrix" id="mtx"></table></div>
+</section>
+
+<section class="pane" id="p-sales" hidden>
+  <div class="panel" style="padding:16px;line-height:1.6">
+    <b>Số “Đã bán” trên danh mục TGDĐ</b>
+    <div id="sales-summary"></div>
+    <small>Số này là tổng tích lũy hiển thị trên thẻ sản phẩm và có thể gộp các biến thể; PMH là của SKU khớp URL. Số có “k” được làm tròn nên mức tăng là một khoảng ước lượng. Chỉ so cùng ID và URL sản phẩm giữa hai tuần; SKU mới, mất số bán hoặc bộ đếm giảm sẽ không được tính là bán 0. Mức bán nhanh/chậm so với trung vị cùng phân khúc, không chứng minh PMH gây ra thay đổi doanh số.</small>
+  </div>
+  <div class="panel tablewrap"><table id="sales-segments"></table></div>
+  <div class="panel filters" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <label>Tuần <select id="sales-week"></select></label>
+    <label>Phân khúc <select id="sales-segment"><option value="">Tất cả</option></select></label>
+    <label><input type="checkbox" id="sales-master"> Chỉ Master List</label>
+    <input class="search" id="sales-search" type="search" placeholder="Tìm model hoặc hãng" aria-label="Tìm trong số bán tuần">
+  </div>
+  <div class="count" id="sales-count"></div>
+  <div class="panel tablewrap"><table id="sales-table"></table></div>
 </section>
 
 <section class="pane" id="p-rise" hidden>
@@ -549,6 +568,7 @@ const BASE = window.BASE;
 const SCANS = Array.isArray(window.SCANS) ? window.SCANS : [];
 const LATEST = window.LATEST && Array.isArray(window.LATEST.rows) ? window.LATEST : null;
 const LINKS = window.LINKS && typeof window.LINKS==="object" ? window.LINKS : {};
+let SALES_WEEKLY = window.SALES_WEEKLY && Array.isArray(window.SALES_WEEKLY.snapshots) ? window.SALES_WEEKLY : {snapshots:[],reports:[]};
 const SEG_ORDER = [">30M","20-30M","15-20M","10-15M","7-10M","5-7M","<5M"];
 const RRP_NOTES = window.RRP_NOTES || {};
 const fmt = n => n==null ? "–" : n.toLocaleString("vi-VN");
@@ -2629,6 +2649,54 @@ function updateRiseTabIcon(){
   const icon = document.getElementById("tab-rise-icon");
   if(icon) icon.innerHTML = isRiseUnlocked() ? "&#128275;" : "&#128274;";
 }
+function renderWeeklySales(){
+  const weekSelector=$("sales-week"), selectedWeek=weekSelector.value;
+  weekSelector.innerHTML=[...SALES_WEEKLY.snapshots].reverse().map(s=>
+    `<option value="${esc(s.week)}">${esc(s.week)}</option>`).join('');
+  weekSelector.value=SALES_WEEKLY.snapshots.some(s=>s.week===selectedWeek)?selectedWeek:
+    (SALES_WEEKLY.snapshots.at(-1)?.week||'');
+  const snapshot=SALES_WEEKLY.snapshots.find(s=>s.week===weekSelector.value);
+  const report=SALES_WEEKLY.reports.find(x=>x.week===snapshot?.week);
+  if(!snapshot){
+    $("sales-summary").textContent="Chưa có mốc quét số bán. Lịch quét tự động chạy mỗi thứ Năm, thứ Sáu là lượt dự phòng.";
+    $("sales-segments").innerHTML=""; $("sales-table").innerHTML=""; return;
+  }
+  const ageDays=(Date.now()-Date.parse(snapshot.scannedAt))/86400000;
+  $("sales-summary").textContent=`Mốc ${snapshot.week}: ${snapshot.scannedAt.replace('T',' ')}; `+
+    `${snapshot.rows.length} card, ${snapshot.rows.filter(r=>r.sold).length} card có số bán, `+
+    `${snapshot.rows.filter(r=>r.master).length} SKU Master List khớp chính xác. `+
+    (report?`So với ${report.from.replace('T',' ')}; ${report.comparable} card so được. `:
+      'Đây là mốc đầu tiên; cần mốc tuần sau mới tính được số tăng. ')+
+    (snapshot.pmhAt?`PMH đối chiếu: ${snapshot.pmhAt.replace('T',' ')}. `:'PMH chưa có lượt quét mới được xác minh. ')+
+    (ageDays>8?'Lượt quét tuần đã quá hạn; đây là dữ liệu lịch sử.':'');
+  const rows=report?.rows||snapshot.rows;
+  const segs=SEG_ORDER.filter(s=>rows.some(r=>r.segment===s));
+  const selector=$("sales-segment"), wanted=selector.value;
+  selector.innerHTML='<option value="">Tất cả</option>'+segs.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  selector.value=segs.includes(wanted)?wanted:'';
+  const segSummary=report?.segments||segs.map(s=>({segment:s,comparable:0,
+    cardCount:rows.filter(r=>r.segment===s).length}));
+  const summaryBySeg=new Map(segSummary.map(s=>[s.segment,s]));
+  const range=(low,high)=>low==null?'–':low===high?fmt(low):`${fmt(low)}–${fmt(high)}`;
+  $("sales-segments").innerHTML='<thead><tr><th>Phân khúc</th><th class="n">Card có số bán</th><th class="n">So được 2 tuần</th><th class="n">Tăng cộng gộp (ước lượng)</th><th class="n">Trung vị tăng/card</th></tr></thead><tbody>'+
+    segs.map(s=>{const g=summaryBySeg.get(s)||{};return `<tr><td>${esc(s)}</td><td class="n">${rows.filter(r=>r.segment===s&&r.sold).length}</td><td class="n">${g.comparable||0}</td><td class="n">${g.comparable?range(g.increaseLow,g.increaseHigh):'–'}</td><td class="n">${g.comparable?range(g.medianLow,g.medianHigh):'–'}</td></tr>`}).join('')+'</tbody>';
+  const query=$("sales-search").value.trim().toLocaleLowerCase('vi-VN');
+  const filtered=rows.filter(r=>(!selector.value||r.segment===selector.value)&&
+    (!$('sales-master').checked||r.master)&&
+    (!query||`${r.name} ${r.brand||''} ${r.master||''}`.toLocaleLowerCase('vi-VN').includes(query)));
+  $("sales-count").textContent=`${filtered.length}/${rows.length} card`;
+  $("sales-table").innerHTML='<thead><tr><th>Sản phẩm trên TGDĐ</th><th>Phân khúc</th><th>Đã bán hiện tại</th><th>Tăng trong tuần</th><th>So với phân khúc</th><th>PMH Master List</th></tr></thead><tbody>'+
+    filtered.map(r=>{const sales=r.sales;
+      const change=!report?'Chờ tuần sau':sales?.state==='reset'?'Bộ đếm giảm; không so':
+        sales?.state==='comparable'?range(sales.low,sales.high):'Chưa có cặp số';
+      const pmh=r.pmh?`${fmt(r.pmh.before)} → ${fmt(r.pmh.after)} đ (${r.pmh.change>=0?'+':''}${fmt(r.pmh.change)})`:
+        r.master?(Number.isInteger(r.pmh)?`${fmt(r.pmh)} đ`:'Chưa đủ PMH cùng mốc'):'Ngoài Master List';
+      return `<tr><td><a href="https://www.thegioididong.com${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>${r.master?`<br><small>Master: ${esc(r.master)}</small>`:''}</td><td>${esc(r.segment||'Chưa rõ')}</td><td>${esc(r.soldText||'Không công bố')}</td><td>${esc(change)}</td><td>${esc(r.assessment||'–')}</td><td>${esc(pmh)}</td></tr>`;
+    }).join('')+'</tbody>';
+}
+for(const id of ['sales-week','sales-segment','sales-master','sales-search'])
+  document.getElementById(id)?.addEventListener(id==='sales-search'?'input':'change',renderWeeklySales);
+
 function doSwitchTab(tab){
   if(!tab) tab = document.querySelector('nav.tabs button[data-tab="rise"]');
   if(!tab) return;
@@ -2636,6 +2704,7 @@ function doSwitchTab(tab){
   document.querySelectorAll(".pane").forEach(p=>p.hidden=p.id!=="p-"+tab.dataset.tab);
   if(tab.dataset.tab==="compare") compareInit();
   if(tab.dataset.tab==="market"){ renderMarket(); renderMarketH2H(); renderFakePromoAlerts(); }
+  if(tab.dataset.tab==="sales") renderWeeklySales();
   if(tab.dataset.tab==="rise"){
     try{ renderRiseTop(); renderRiseModels(); renderRiseLog(); }catch(e){ console.error("render rise err", e); }
   }
@@ -2818,11 +2887,12 @@ async function checkPublishedScan(){
   const editing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   if(editing) return;
   try {
-    const [latestResponse, marketResponse] = await Promise.all([
+    const [latestResponse, marketResponse, salesResponse] = await Promise.all([
       fetch(`data/latest.js?refresh=${Date.now()}`, {cache:"no-store"}),
-      fetch(`data/market_latest.js?refresh=${Date.now()}`, {cache:"no-store"})
+      fetch(`data/market_latest.js?refresh=${Date.now()}`, {cache:"no-store"}),
+      fetch(`data/sales_weekly.js?refresh=${Date.now()}`, {cache:"no-store"})
     ]);
-    if(!latestResponse.ok || !marketResponse.ok) return;
+    if(!latestResponse.ok || !marketResponse.ok || !salesResponse.ok) return;
     const parseFeed = (text, marker) => {
       const at = text.indexOf(marker);
       if(at < 0) return null;
@@ -2832,11 +2902,18 @@ async function checkPublishedScan(){
     };
     const latest = parseFeed(await latestResponse.text(), "window.LATEST");
     const market = parseFeed(await marketResponse.text(), "window.MARKET");
-    if(!latest || !market) return;
+    const sales = parseFeed(await salesResponse.text(), "window.SALES_WEEKLY");
+    if(!latest || !market || !sales) return;
     const currentMarket = MK.scans?.[MK.scans.length - 1] || null;
     const newMarket = market.scans?.[market.scans.length - 1] || null;
     if(JSON.stringify(latest) === JSON.stringify(LATEST) &&
-       JSON.stringify(newMarket) === JSON.stringify(currentMarket)) return;
+       JSON.stringify(newMarket) === JSON.stringify(currentMarket)) {
+      if(sales.snapshots?.at(-1)?.scannedAt !== SALES_WEEKLY.snapshots.at(-1)?.scannedAt) {
+        SALES_WEEKLY=sales;
+        if(!$("p-sales").hidden) renderWeeklySales();
+      }
+      return;
+    }
     try {
       const tab = document.querySelector('nav.tabs button[aria-selected="true"]');
       if(tab) sessionStorage.setItem("tp_refresh_tab", tab.dataset.tab);

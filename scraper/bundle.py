@@ -14,7 +14,7 @@ PROMO_DIR = ROOT / "promotion tgdd"
 DATA_FILES = [
     "data.js", "scans.js", "latest.js", "links.js", "rises.js",
     "fpt.js", "alerts.js", "market.js", "market_latest.js",
-    "promos.js", "new_launches.js"
+    "promos.js", "new_launches.js", "sales_weekly.js"
 ]
 
 TARGETS = [

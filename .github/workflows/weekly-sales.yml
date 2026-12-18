@@ -1,0 +1,54 @@
+name: Quét số bán TGDĐ hằng tuần
+
+on:
+  schedule:
+    # 09:37 giờ Việt Nam mỗi thứ Năm; thứ Sáu là lượt dự phòng nếu GitHub bỏ lịch.
+    - cron: '37 2 * * 4'
+    - cron: '37 2 * * 5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly-sales
+  cancel-in-progress: false
+
+jobs:
+  sales:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Kiểm thử quy tắc đếm và ghép SKU
+        run: node tests/test_weekly_sales.mjs
+      - name: Quét hết các trang danh mục và tính báo cáo tuần
+        env:
+          CF_PROXY_URL: ${{ secrets.CF_PROXY_URL }}
+          CF_PROXY_TOKEN: ${{ secrets.CF_PROXY_TOKEN }}
+        run: node scraper/scan_weekly_sales.mjs
+      - name: Kiểm định snapshot vừa quét
+        run: node tests/test_weekly_sales.mjs
+      - name: Lưu dữ liệu tuần lên trang GitHub Pages
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add data/sales_weekly.js
+          if git diff --cached --quiet; then
+            echo 'Tuần này đã có snapshot; không ghi đè bằng dữ liệu cũ.'
+            exit 0
+          fi
+          git commit -m "Số bán TGDĐ tuần $(date -u +%G-W%V)"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          echo 'Không thể xuất bản snapshot sau 5 lần thử' >&2
+          exit 1

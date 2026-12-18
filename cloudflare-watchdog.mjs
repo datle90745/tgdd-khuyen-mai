@@ -6,6 +6,49 @@ const MAX_AGE_MS = 90 * 60 * 1000;
 const MAX_PUBLIC_AGE_MS = 3 * 60 * 60 * 1000;
 const PAGE_BUILD_GRACE_MS = 15 * 60 * 1000;
 const ACTIVE = new Set(['queued', 'in_progress', 'waiting', 'pending', 'requested']);
+const WEEKLY_WORKFLOW = 'weekly-sales.yml';
+
+function vnWeek(now) {
+  const date=new Date(now+7*60*60*1000);
+  date.setUTCHours(0,0,0,0);
+  date.setUTCDate(date.getUTCDate()+4-(date.getUTCDay()||7));
+  const year=date.getUTCFullYear();
+  const first=Date.UTC(year,0,1);
+  return `${year}-W${String(Math.ceil(((date.getTime()-first)/86400000+1)/7)).padStart(2,'0')}`;
+}
+
+export async function checkWeeklySales(env, request = fetch, now = Date.now(), dryRun = false) {
+  if (!env.GH_DISPATCH_TOKEN) throw new Error('GH_DISPATCH_TOKEN is missing');
+  const vn=new Date(now+7*60*60*1000);
+  if (vn.getUTCDay()<4 || (vn.getUTCDay()===4 &&
+      (vn.getUTCHours()<9 || (vn.getUTCHours()===9 && vn.getUTCMinutes()<37))))
+    return {state:'not_due'};
+  const week=vnWeek(now);
+  const sourceUrl=`https://raw.githubusercontent.com/${REPO}/main/data/sales_weekly.js?watchdog=${now}`;
+  const sourceResponse=await request(sourceUrl,{headers:{'Cache-Control':'no-cache'}});
+  if(!sourceResponse.ok) throw new Error(`Weekly data HTTP ${sourceResponse.status}`);
+  const source=await sourceResponse.text();
+  const start=source.indexOf('{'),end=source.lastIndexOf('}');
+  if(start<0||end<=start) throw new Error('Weekly data is invalid');
+  let data;
+  try{data=JSON.parse(source.slice(start,end+1));}catch{throw new Error('Weekly data is invalid');}
+  if(!Array.isArray(data.snapshots)) throw new Error('Weekly snapshots are missing');
+  if(data.snapshots.some(s=>s.week===week && s.totalProduct>0)) return {state:'fresh',week};
+  const headers={Authorization:`Bearer ${env.GH_DISPATCH_TOKEN}`,
+    Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',
+    'User-Agent':'tgdd-cloud-watchdog'};
+  const api=`https://api.github.com/repos/${REPO}/actions/workflows/${WEEKLY_WORKFLOW}`;
+  const runsResponse=await request(`${api}/runs?per_page=15`,{headers});
+  if(!runsResponse.ok) throw new Error(`Weekly runs HTTP ${runsResponse.status}`);
+  const runs=(await runsResponse.json()).workflow_runs;
+  if(!Array.isArray(runs)) throw new Error('Weekly runs response is invalid');
+  if(runs.some(run=>ACTIVE.has(run.status))) return {state:'running',week};
+  if(dryRun) return {state:'would_dispatch',week};
+  const response=await request(`${api}/dispatches`,{method:'POST',
+    headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({ref:'main'})});
+  if(response.status!==204) throw new Error(`Weekly dispatch HTTP ${response.status}`);
+  return {state:'dispatched',week};
+}
 
 export function latestAgeMs(source, now = Date.now()) {
   if (typeof source !== 'string') return Infinity;
@@ -86,6 +129,10 @@ export default {
       console.error(`watchdog error: ${error.message}`);
       throw error;
     }));
+    ctx.waitUntil(checkWeeklySales(env).then(result => {
+      if(result.state!=='not_due'&&result.state!=='fresh')
+        console.log(`weekly sales ${result.state}; week=${result.week}`);
+    }).catch(error=>{console.error(`weekly sales error: ${error.message}`);throw error;}));
   },
   async fetch(request, env) {
     if (new URL(request.url).pathname !== '/health' || request.method !== 'GET') {
