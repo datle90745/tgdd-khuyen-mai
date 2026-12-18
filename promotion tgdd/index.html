@@ -11,16 +11,16 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <script src="xlsx.full.min.js"></script>
 <script>if(!window.XLSX) document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>');</script>
-<script src="data/data.js?v=sync_20261218_1509"></script>
-<script src="data/scans.js?v=sync_20261218_1509"></script>
-<script src="data/latest.js?v=sync_20261218_1509"></script>
-<script src="data/links.js?v=sync_20261218_1509"></script>
-<script src="data/rises.js?v=sync_20261218_1509"></script>
-<script src="data/fpt.js?v=sync_20261218_1509"></script>
-<script src="data/alerts.js?v=sync_20261218_1509"></script>
-<script defer src="data/market_latest.js?v=sync_20261218_1509" onload="window.__onMarketLoaded&&window.__onMarketLoaded()"></script>
-<script defer src="data/new_launches.js?v=sync_20261218_1509" onload="window.__onNewLaunchesLoaded&&window.__onNewLaunchesLoaded()"></script>
-<script src="data/promos.js?v=sync_20261218_1509"></script>
+<script src="data/data.js?v=sync_20261218_1650"></script>
+<script src="data/scans.js?v=sync_20261218_1650"></script>
+<script src="data/latest.js?v=sync_20261218_1650"></script>
+<script src="data/links.js?v=sync_20261218_1650"></script>
+<script src="data/rises.js?v=sync_20261218_1650"></script>
+<script src="data/fpt.js?v=sync_20261218_1650"></script>
+<script src="data/alerts.js?v=sync_20261218_1650"></script>
+<script defer src="data/market_latest.js?v=sync_20261218_1650" onload="window.__onMarketLoaded&&window.__onMarketLoaded()"></script>
+<script defer src="data/new_launches.js?v=sync_20261218_1650" onload="window.__onNewLaunchesLoaded&&window.__onNewLaunchesLoaded()"></script>
+<script src="data/promos.js?v=sync_20261218_1650"></script>
 <style>
 :root{
   --bg:#ffffff; --panel:#ffffff; --ink:#172033; --muted:#5d6b82; --line:#d9dfe8; --soft:#f3f5f9;
@@ -362,7 +362,7 @@ pre{background:var(--soft);padding:12px;border-radius:8px;overflow:auto;margin:0
       <span>Ô trống: chưa có dữ liệu</span>
     </div>
     <div style="display:flex;gap:8px;align-items:center">
-      <span class="badge" style="background:#e0e7ff;color:#3730a3;font-weight:700;padding:4px 10px;border-radius:6px;font-size:12px">Khóa 102 SKU Master List</span>
+      <span class="badge" id="history-master-badge" style="background:#e0e7ff;color:#3730a3;font-weight:700;padding:4px 10px;border-radius:6px;font-size:12px">Khóa 98 SKU Master List</span>
       <button class="btn" id="history-xlsx" style="padding:4px 12px">Xuất Excel tab này</button>
     </div>
   </div>
@@ -408,7 +408,7 @@ pre{background:var(--soft);padding:12px;border-radius:8px;overflow:auto;margin:0
   <div class="panel rise-kpi" id="mk-kpi"></div>
   <div id="mk-fake-alerts"></div>
   <div class="sub-nav" style="margin-top:14px">
-    <button class="btn primary" id="mk-tab-h2h">Ma trận đối đầu 4 sàn (102 SKU)</button>
+    <button class="btn primary" id="mk-tab-h2h">Ma trận đối đầu 4 sàn (98 SKU)</button>
     <button class="btn" id="mk-tab-list">Toàn bộ danh sách 4 sàn</button>
   </div>
   
@@ -430,7 +430,7 @@ pre{background:var(--soft);padding:12px;border-radius:8px;overflow:auto;margin:0
       <div class="row"><label class="t">Sàn</label><span id="mk-f-r" class="row"></span></div>
       <div class="row"><label class="t">Hãng</label><span id="mk-f-b" class="row"></span></div>
       <div class="row"><label class="t">Loại KM</label><span id="mk-f-k" class="row"></span>
-        <label style="display:flex;gap:6px;align-items:center;color:var(--muted);margin-left:8px"><input type="checkbox" id="mk-focus"> <span id="mk-focus-lbl">Chỉ máy thuộc 102 SKU</span></label></div>
+        <label style="display:flex;gap:6px;align-items:center;color:var(--muted);margin-left:8px"><input type="checkbox" id="mk-focus"> <span id="mk-focus-lbl">Chỉ máy thuộc 98 SKU</span></label></div>
       <div class="row"><label class="t">Tìm</label><input class="search" id="mk-q" type="search" placeholder="Tên máy, viết tắt: a57, reno 16..." aria-label="Tìm theo tên máy"></div>
     </div>
     <div class="count" id="mk-count"></div>
@@ -1242,7 +1242,7 @@ function renderNewLaunchRadar(){
   const wasOpen = Boolean(el.querySelector("details")?.open);
   el.innerHTML = `<details class="launch-radar"${wasOpen ? " open" : ""}>
     <summary>
-      <span>📡 Radar máy mới lên kệ TGDĐ (#o=3): <b>${items.length} mẫu</b> chưa có trong Master List ${S?.rows?.length || 102} SKU <span style="font-weight:400;color:var(--muted)">(${activeCnt} đang bán${soonCnt ? ` · ${soonCnt} sắp mở bán` : ""} · cập nhật ${esc(nl.date || "")})</span></span>
+      <span>📡 Radar máy mới lên kệ TGDĐ (#o=3): <b>${items.length} mẫu</b> chưa có trong Master List ${S?.rows?.length || BASE.rows.length} SKU <span style="font-weight:400;color:var(--muted)">(${activeCnt} đang bán${soonCnt ? ` · ${soonCnt} sắp mở bán` : ""} · cập nhật ${esc(nl.date || "")})</span></span>
       <span style="font-size:12px;color:var(--accent)">Xem danh sách ▾</span>
     </summary>
     <div class="row" style="margin-bottom:8px;gap:6px;flex-wrap:wrap">
@@ -1274,6 +1274,7 @@ function renderAll(){
   const nb=new Set(S.rows.map(r=>r.brand)).size;
   $("subline").textContent=`${S.rows.length} SKU của ${nb} hãng, quét theo master list. Đợt mới nhất ${S.dates[S.dates.length-1]}: ${act} SKU đang có PMH.`;
   document.title=`GTMVN — Theo dõi khuyến mãi (${S.rows.length} SKU)`;
+  if($("history-master-badge")) $("history-master-badge").textContent=`Khóa ${S.rows.length} SKU Master List`;
 }
 document.addEventListener("click",e=>{
   const radarChip=e.target.closest(".chip[data-radarb]"); if(radarChip){ RADAR_BRAND=radarChip.dataset.radarb; renderNewLaunchRadar(); const det=$("new-launch-radar")?.querySelector("details"); if(det) det.open=true; return; }
