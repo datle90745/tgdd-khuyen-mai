@@ -37,7 +37,6 @@ CF_PROXY_URL = os.environ.get("CF_PROXY_URL", "").rstrip("/")
 CF_PROXY_TOKEN = os.environ.get("CF_PROXY_TOKEN", "")
 ERP_PORTAL_COOKIE = os.environ.get("ERP_PORTAL_COOKIE", "").strip()
 FPT_BATCH_ID = os.environ.get("FPT_BATCH_ID", "").strip()
-FPT_CLOUD_BATCH_ID = os.environ.get("FPT_CLOUD_BATCH_ID", "").strip()
 _FPT_HTTP_BLOCKED_BRANDS = set()
 # Trình duyệt cho FPT: có màn hình ảo (xvfb-run) thì để hiện, chạy máy thường thì ẩn.
 HEADLESS = os.environ.get("DISPLAY", "") == ""
@@ -577,11 +576,11 @@ def scan_fpt():
     Nếu cả 3 cách live đều không đủ máy, đánh dấu nguồn FPT chưa xác minh.
     Không lấy file của lượt khác để lấp dữ liệu hiện tại."""
 
-    # Each cloud or optional Windows snapshot has a batch ID and a 60-minute freshness limit.
+    # Windows machine reads FPT production API. The batch ID ties it to this run;
+    # scheduled GitHub runs cannot silently reuse its old JSON.
     rows = fpt_rows_via_local_batch()
     if rows:
-        source = "Cloudflare Đông Nam Á" if FPT_BATCH_ID and FPT_BATCH_ID == FPT_CLOUD_BATCH_ID else "Windows"
-        print(f"  FPT production API qua {source}: {len(rows)} máy", flush=True)
+        print(f"  FPT production API qua Windows: {len(rows)} máy", flush=True)
         return rows
 
     # 1. Thử Retail Deal Crawler API nội bộ

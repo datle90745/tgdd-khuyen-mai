@@ -27,8 +27,6 @@ on:
       - 'promotion tgdd.html'
       - 'promotion tgdd standalone.html'
       - 'data/data.js'
-      - 'cloudflare-fpt-api.mjs'
-      - 'wrangler-fpt-api.toml'
   pull_request:
     paths:
       - 'tests/**'
@@ -71,6 +69,3 @@ jobs:
             Write-Host "::error::Suite khang dinh that bai - xem cac dong FAIL o tren."
             exit $LASTEXITCODE
           }
-
-      - name: Kiểm tra cổng FPT cloud
-        run: node tests/test_fpt_cloud.mjs
