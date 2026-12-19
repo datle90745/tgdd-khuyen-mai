@@ -32,7 +32,7 @@ async function fetchCategory(slug, skip) {
       maxResultCount: SIZE, sortMethod: 'noi-bat', categoryType: 'category' }),
     signal: AbortSignal.timeout(30000),
   });
-  if (!response.ok) throw Error(`${slug} HTTP ${response.status}`);
+  if (!response.ok) throw Error(`${slug} HTTP ${response.status}; placement=${response.headers.get('cf-placement') || 'unknown'}`);
   const data = await response.json();
   if (!Array.isArray(data.items) || !Number.isSafeInteger(data.totalCount)) {
     throw Error(`${slug}: invalid catalog response`);
