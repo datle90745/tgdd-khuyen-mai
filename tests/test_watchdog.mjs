@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {checkScanner, checkWeeklySales, latestAgeMs} from '../cloudflare-watchdog.mjs';
+import {checkScanner, checkWeeklySales, latestAgeMs, marketHealth} from '../cloudflare-watchdog.mjs';
 
 const now = Date.parse('2026-11-12T12:00:00Z');
 const env = {GH_DISPATCH_TOKEN: 'test-secret'};
@@ -80,3 +80,15 @@ w=weeklyMock('2026-W51');
 assert.equal((await checkWeeklySales(env,w.request,Date.parse('2026-12-24T01:00:00Z'))).state,'not_due');
 assert.equal(w.calls.length,0);
 console.log('WEEKLY_WATCHDOG_PASS');
+
+const market = (report, mins = 40) => `window.MARKET = ${JSON.stringify({scans:[{
+  scanned_at: new Date(now - mins * 60_000).toISOString(), report, rows:[{r:'TGDĐ'}]
+}]})};`;
+const allSources = {'TGDĐ':154, CellphoneS:633, 'FPT Shop':100, 'Viettel Store':97};
+assert.equal(marketHealth(market(allSources), now).state, 'fresh');
+const missingFpt = {...allSources, 'FPT Shop':'lỗi: HTTP 403'};
+assert.deepEqual(marketHealth(market(missingFpt), now).missing, ['FPT Shop']);
+assert.equal(marketHealth(market(missingFpt), now).state, 'degraded');
+assert.equal(marketHealth(market(allSources, 190), now).state, 'stale');
+assert.equal(marketHealth('invalid', now).state, 'invalid');
+console.log('MARKET_HEALTH_PASS');

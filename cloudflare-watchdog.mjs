@@ -66,6 +66,33 @@ export function latestAgeMs(source, now = Date.now()) {
   }
 }
 
+export function marketHealth(source, now = Date.now()) {
+  if (typeof source !== 'string') return {state: 'invalid'};
+  const start = source.indexOf('{'), end = source.lastIndexOf('}');
+  if (start < 0 || end <= start) return {state: 'invalid'};
+  let data;
+  try { data = JSON.parse(source.slice(start, end + 1)); }
+  catch { return {state: 'invalid'}; }
+  const scan = Array.isArray(data.scans) ? data.scans.at(-1) : null;
+  const at = Date.parse(scan?.scanned_at);
+  if (!scan || !Number.isFinite(at) || !Array.isArray(scan.rows) || !scan.rows.length)
+    return {state: 'invalid'};
+  const age = now - at;
+  if (age < -60_000 || age > MAX_PUBLIC_AGE_MS)
+    return {state: 'stale', ageMinutes: Math.floor(age / 60_000)};
+  const sources = ['TGDĐ', 'CellphoneS', 'FPT Shop', 'Viettel Store'];
+  const missing = sources.filter(name => !Number.isInteger(scan.report?.[name]) || scan.report[name] <= 0);
+  return {state: missing.length ? 'degraded' : 'fresh',
+    ageMinutes: Math.floor(age / 60_000), missing, report: scan.report};
+}
+
+export async function checkMarket(request = fetch, now = Date.now()) {
+  const url = `https://datle90745.github.io/tgdd-khuyen-mai/data/market_latest.js?watchdog=${now}`;
+  const response = await request(url, {headers: {'Cache-Control': 'no-cache'}});
+  if (!response.ok) throw new Error(`Market data HTTP ${response.status}`);
+  return marketHealth(await response.text(), now);
+}
+
 export async function checkScanner(env, request = fetch, now = Date.now(), dryRun = false) {
   if (!env.GH_DISPATCH_TOKEN) throw new Error('GH_DISPATCH_TOKEN is missing');
   const sourceUrl = `https://raw.githubusercontent.com/${REPO}/main/data/latest.js?watchdog=${now}`;
@@ -136,12 +163,13 @@ export default {
   },
   async fetch(request, env) {
     const pathname=new URL(request.url).pathname;
-    if (!['/health','/health/weekly'].includes(pathname) || request.method !== 'GET') {
+    if (!['/health','/health/weekly','/health/market'].includes(pathname) || request.method !== 'GET') {
       return new Response('Not found', {status: 404});
     }
     try {
       const result = pathname==='/health/weekly' ?
         await checkWeeklySales(env, fetch, Date.now(), true) :
+        pathname==='/health/market' ? await checkMarket(fetch, Date.now()) :
         await checkScanner(env, fetch, Date.now(), true);
       return Response.json(result, {headers: {'Cache-Control': 'no-store'}});
     } catch (error) {
