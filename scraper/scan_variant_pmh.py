@@ -50,7 +50,7 @@ def check_variant(variant: dict) -> dict:
                 continue
             parsed = scan_tgdd.parse_page(response.text, expected_slug=slug)
             if parsed.get("status") != "active":
-                result["reason"] = parsed.get("status", "no_price")
+                result["reason"] = parsed.get("debug") or parsed.get("status", "no_price")
                 continue
             parsed = scan_tgdd.enforce_domain_invariants({**parsed, "model": variant["name"]})
             if parsed["status"] != "active":

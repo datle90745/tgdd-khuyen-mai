@@ -1451,6 +1451,12 @@ def parse_next_layout(soup, expected_slug=None):
 
 
 def parse_page(html, expected_slug=None):
+    # Next.js serializes the selected province in PDP HTML. A page rendered for
+    # another province can falsely say a Hanoi SKU is discontinued (C85 Pro).
+    province = re.search(r'province\\?":\{\\?"id\\?":(\d+)', html)
+    if province and province.group(1) != "1000":
+        print(f"  [REGION_MISMATCH] PDP province={province.group(1)}, expected Hanoi=1000; discard.", flush=True)
+        return {"status": "no_price", "debug": f"wrong-province:{province.group(1)}"}
     soup = BeautifulSoup(html, "html.parser")
     if expected_slug:
         got_slug = slug_from_soup(soup)

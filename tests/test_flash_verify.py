@@ -15,6 +15,11 @@ import scan_market
 
 
 class FlashVerifyTests(unittest.TestCase):
+    def test_wrong_province_cannot_mark_hanoi_sku_discontinued(self):
+        html = r'<main>Ngừng kinh doanh</main><script>province\":{\"id\":1027}</script>'
+        result = scan_tgdd.parse_page(html)
+        self.assertEqual(result, {"status": "no_price", "debug": "wrong-province:1027"})
+
     def test_direct_product_page_uses_hanoi_region(self):
         with (patch.object(scan_tgdd, "CF_PROXY_URL", ""),
               patch.object(scan_tgdd.requests, "get", return_value=SimpleNamespace(status_code=200)) as get):

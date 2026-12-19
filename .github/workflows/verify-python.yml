@@ -115,6 +115,11 @@ jobs:
       - name: Kiem tra luu dot quet khi co commit chen ngang
         run: python -m unittest discover -s tests -p 'test_publish_scan.py'
 
+      - name: Kiem tra PMH va trang PDP dung khu vuc Ha Noi
+        run: |
+          pip install --quiet -r scraper/requirements.txt
+          python -m unittest discover -s tests -p 'test_flash_verify.py'
+
       - name: Cac thu muc phu (chi bao, khong chan)
         continue-on-error: true
         run: |

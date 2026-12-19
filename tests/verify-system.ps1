@@ -971,6 +971,13 @@ if (-not (Test-Path $e2eHtml)) {
 <script>
 try {
   renderWeeklySales();
+  build();
+  const historyIndex = S.dates.indexOf(LATEST.date);
+  const historyRows = LATEST.rows.filter(x => x.status === 'active' &&
+    Number.isInteger(x.pmh) && BASE.rows.some(r => r.model === x.model));
+  const historyMatches = historyIndex >= 0 && historyRows.length > 0 &&
+    historyRows.every(x => S.rows.find(r => r.model === x.model)?.pmh[historyIndex] === x.pmh);
+  document.body.setAttribute('data-history-check', historyMatches ? 'PASS' : 'FAIL');
   const check = id => {
     const seen = new Set();
     let lastBrand = null, lastRank = -1, lastPrice = Infinity;
@@ -1002,12 +1009,16 @@ try {
         cmd /c "`"$chromePath`" --headless=old --dump-dom `"$sortUrl`" 2>nul > `"$sortProbeOut`""
         $sortDom = if (Test-Path $sortProbeOut) { Get-Content $sortProbeOut -Raw -Encoding UTF8 } else { "" }
         $sortPass = $sortDom -match 'data-sort-check="PASS"'
+        $historyPass = $sortDom -match 'data-history-check="PASS"'
     } finally {
         Remove-Item -LiteralPath $sortProbeFile, $sortProbeOut -Force -ErrorAction SilentlyContinue
     }
     Assert-Check "DOM E2E: bang so ban xep hang theo hang, phan khuc giam dan, gia giam dan" {
         $sortPass
     } "Bang card, SKU hoac may cho du lieu sap xep sai"
+    Assert-Check "DOM E2E: PMH hom nay trong lich su khop moi SKU active da xac minh" {
+        $historyPass
+    } "Lich su khong hien PMH moi nhat cua SKU active"
     # Compare the rendered prices with this run's verified scan, not an old price.
     $latestSource = Get-Content "data/latest.js" -Raw -Encoding UTF8
     $latestJson = [regex]::Match($latestSource, '(?s)window\.LATEST\s*=\s*(\{.*\});').Groups[1].Value
