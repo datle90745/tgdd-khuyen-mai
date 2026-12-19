@@ -52,6 +52,38 @@ export function availability(row) {
   return priced?'Chưa công bố số bán':'Chưa có giá';
 }
 
+export function catalogPricePair(product) {
+  const candidates=(Array.isArray(product?.productPrices)?product.productPrices:[])
+    .filter(p=>p?.isCanBuy===true && Number.isInteger(p.sysPrice) &&
+      Number.isInteger(p.price) && p.sysPrice>0 && p.price>0 &&
+      p.sysPrice>=p.price && p.sysPrice<=200_000_000)
+    .map(p=>({black:p.sysPrice,red:p.price}));
+  const unique=new Map(candidates.map(p=>[`${p.black}/${p.red}`,p]));
+  return unique.size===1 ? [...unique.values()][0] : null;
+}
+
+export function popupSkuPrices(body) {
+  if(body?.code!==0||!Array.isArray(body.data?.boxBuys)) return [];
+  const grouped=new Map();
+  for(const item of body.data.boxBuys) {
+    let url;
+    try { url=new URL(item.url,'https://www.thegioididong.com').pathname.toLowerCase(); }
+    catch { continue; }
+    if(!url.startsWith('/dtdd/')) continue;
+    const group=grouped.get(url)||[];
+    group.push(item);
+    grouped.set(url,group);
+  }
+  return [...grouped].map(([url,items])=>{
+    const pairs=items.map(catalogPricePair);
+    const unique=new Map(pairs.filter(Boolean).map(p=>[`${p.black}/${p.red}`,p]));
+    const pair=pairs.every(Boolean)&&unique.size===1?[...unique.values()][0]:null;
+    return {url,name:String(items[0].name||url).replace(/^Điện thoại\s+/i,''),
+      black:pair?.black??null,red:pair?.red??null,
+      status:pair?'verified':unique.size>1?'conflicting_prices':'missing_or_multiple_prices'};
+  });
+}
+
 export function weeklyDelta(before, after) {
   if (!before || !after) return null;
   if (after.high < before.low) return {state:'reset'};
@@ -76,8 +108,12 @@ export function buildReport(previous, current) {
     const sales=sameSku ? weeklyDelta(old.sold, r.sold) : null;
     const pmh=(sameSku && Number.isInteger(old.pmh) && Number.isInteger(r.pmh))
       ? {before:old.pmh, after:r.pmh, change:r.pmh-old.pmh} : null;
+    const catalogPmhChange=(sameSku && Number.isInteger(old.catalogPmh) &&
+      Number.isInteger(r.catalogPmh))
+      ? {before:old.catalogPmh, after:r.catalogPmh,
+        change:r.catalogPmh-old.catalogPmh} : null;
     return {...r, priorSold:sameSku ? old.sold : null, priorText:sameSku ? old.soldText : null,
-      sales, pmh, assessment:null};
+      sales, pmh, catalogPmhChange, assessment:null};
   });
   const groups={};
   for (const r of rows) {
@@ -112,8 +148,20 @@ export function buildReport(previous, current) {
       medianLow:middle(members.map(r=>r.sales.low)),
       medianHigh:middle(members.map(r=>r.sales.high))});
   }
+  const catalogPmhGroups=[];
+  for (const name of Object.keys(groups)) for (const direction of ['Tăng','Giảm','Không đổi']) {
+    const members=groups[name].filter(r=>!r.pmh&&r.catalogPmhChange&&
+      (r.catalogPmhChange.change>0?'Tăng':r.catalogPmhChange.change<0?'Giảm':'Không đổi')===direction);
+    if(!members.length) continue;
+    const middle=values=>values.sort((a,b)=>a-b)[Math.floor((values.length-1)/2)];
+    catalogPmhGroups.push({segment:name,direction,count:members.length,
+      increaseLow:members.reduce((sum,r)=>sum+r.sales.low,0),
+      increaseHigh:members.reduce((sum,r)=>sum+r.sales.high,0),
+      medianLow:middle(members.map(r=>r.sales.low)),
+      medianHigh:middle(members.map(r=>r.sales.high))});
+  }
   return {week:current.week, from:previous.scannedAt, to:current.scannedAt,
     total:rows.length, withSold:rows.filter(r=>r.sold).length,
     comparable:rows.filter(r=>r.sales?.state==='comparable').length,
-    tracked:rows.filter(r=>r.master).length, rows, segments, pmhGroups};
+    tracked:rows.filter(r=>r.master).length, rows, segments, pmhGroups, catalogPmhGroups};
 }

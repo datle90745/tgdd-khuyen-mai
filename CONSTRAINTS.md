@@ -6,6 +6,8 @@
 - “Đã bán” là số tích lũy hiển thị trên card, có thể gộp biến thể. Số dạng `k` là số làm tròn: lưu cả nguyên văn và khoảng giá trị, không trình bày hiệu số như số bán chính xác.
 - Chuẩn hóa hãng từ `brand.brandName` của API trước khi lưu; màu máy lấy từ `variantName` của card. Màu dùng để lọc card, không được diễn giải `totalSold` thành doanh số riêng của màu đó.
 - Card chưa có giá hoặc chưa công bố `totalSold` nằm ở bảng theo dõi riêng, không lẫn vào bảng đánh giá sức bán và không được suy ra là bán 0 máy.
+- Trong báo cáo tuần, model thiếu PMH xác minh được hiển thị thêm chênh **giá gạch − giá đỏ** từ card `#o=3` của đúng lượt quét, có gắn nguồn danh mục. Đây là chênh giá tham khảo, không ghi đè PMH Flash Sale đã xác minh theo mục 2.1; thiếu hoặc nhiều cặp giá thì để trống.
+- Quét đủ các trang “Xem thêm” và đọc popup cho từng card có nút SKU. Giá của biến thể chỉ được nhận khi URL SKU khớp chính xác và mọi màu cùng URL có một cặp giá thống nhất. Không bê giá của SKU mặc định sang SKU khác; không nhân số “Đã bán” của card cho các SKU phụ.
 - Chỉ tính mức tăng khi cùng ID và URL card có số bán ở cả hai tuần; card mới, card biến mất, không công bố số bán hoặc bộ đếm giảm đều không được tính bằng 0.
 - Đối chiếu PMH chỉ với SKU Master List có URL khớp chính xác và snapshot PMH cùng mốc còn trong 12 giờ, trạng thái `active`. Kết luận nhanh/chậm chỉ là so sánh với trung vị cùng phân khúc; không suy diễn PMH là nguyên nhân bán tăng/giảm.
 - Lịch GitHub thứ Năm, thứ Sáu dự phòng; Cloudflare Watchdog kiểm tra thiếu snapshot tuần và gọi lại workflow. Cả hai chạy trên cloud, không cần máy Windows bật.
