@@ -11,17 +11,17 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <script src="xlsx.full.min.js"></script>
 <script>if(!window.XLSX) document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>');</script>
-<script src="data/data.js?v=sync_20261219_1208"></script>
-<script src="data/scans.js?v=sync_20261219_1208"></script>
-<script src="data/latest.js?v=sync_20261219_1208"></script>
-<script src="data/links.js?v=sync_20261219_1208"></script>
-<script src="data/sales_weekly.js?v=sync_20261219_1208"></script>
-<script src="data/rises.js?v=sync_20261219_1208"></script>
-<script src="data/fpt.js?v=sync_20261219_1208"></script>
-<script src="data/alerts.js?v=sync_20261219_1208"></script>
-<script defer src="data/market_latest.js?v=sync_20261219_1208" onload="window.__onMarketLoaded&&window.__onMarketLoaded()"></script>
-<script defer src="data/new_launches.js?v=sync_20261219_1208" onload="window.__onNewLaunchesLoaded&&window.__onNewLaunchesLoaded()"></script>
-<script src="data/promos.js?v=sync_20261219_1208"></script>
+<script src="data/data.js?v=sync_20261219_1349"></script>
+<script src="data/scans.js?v=sync_20261219_1349"></script>
+<script src="data/latest.js?v=sync_20261219_1349"></script>
+<script src="data/links.js?v=sync_20261219_1349"></script>
+<script src="data/sales_weekly.js?v=sync_20261219_1349"></script>
+<script src="data/rises.js?v=sync_20261219_1349"></script>
+<script src="data/fpt.js?v=sync_20261219_1349"></script>
+<script src="data/alerts.js?v=sync_20261219_1349"></script>
+<script defer src="data/market_latest.js?v=sync_20261219_1349" onload="window.__onMarketLoaded&&window.__onMarketLoaded()"></script>
+<script defer src="data/new_launches.js?v=sync_20261219_1349" onload="window.__onNewLaunchesLoaded&&window.__onNewLaunchesLoaded()"></script>
+<script src="data/promos.js?v=sync_20261219_1349"></script>
 <style>
 :root{
   --bg:#ffffff; --panel:#ffffff; --ink:#172033; --muted:#5d6b82; --line:#d9dfe8; --soft:#f3f5f9;
@@ -385,12 +385,15 @@ pre{background:var(--soft);padding:12px;border-radius:8px;overflow:auto;margin:0
   <div class="panel" style="padding:16px;line-height:1.6">
     <b>Số “Đã bán” trên danh mục TGDĐ</b>
     <div id="sales-summary"></div>
-    <small>Số này là tổng tích lũy hiển thị trên thẻ sản phẩm và có thể gộp các biến thể hoặc màu; cột Màu máy chỉ là màu của card, không phải doanh số riêng theo màu. PMH xác minh của Master List giữ nguyên; model thiếu PMH dùng giá gạch trừ giá đỏ của card #o=3 cùng lượt quét và ghi rõ nguồn. Mức chênh giá danh mục này có thể khác PMH theo quy tắc Flash Sale. Không có cặp giá duy nhất thì để trống, không lấy số cũ. Số “Đã bán” có “k” được làm tròn nên mức tăng là một khoảng ước lượng. Chỉ so cùng ID và URL sản phẩm giữa hai tuần; SKU mới, mất số bán hoặc bộ đếm giảm không được tính là bán 0. Mức bán nhanh/chậm so với trung vị cùng phân khúc không chứng minh PMH gây ra thay đổi doanh số.</small>
+    <small>Số này là tổng tích lũy hiển thị trên thẻ sản phẩm và có thể gộp các biến thể hoặc màu; không phải doanh số riêng theo màu hay dung lượng. PMH xác minh của Master List giữ nguyên; model thiếu PMH dùng giá gạch trừ giá đỏ của card #o=3 cùng lượt quét và ghi rõ nguồn. Mức chênh giá danh mục này có thể khác PMH theo quy tắc Flash Sale. Không có cặp giá duy nhất thì để trống, không lấy số cũ. Số “Đã bán” có “k” được làm tròn nên mức tăng là một khoảng ước lượng. Chỉ so cùng ID và URL sản phẩm giữa hai tuần; SKU mới, mất số bán hoặc bộ đếm giảm không được tính là bán 0. Mức bán nhanh/chậm so với trung vị cùng phân khúc không chứng minh PMH gây ra thay đổi doanh số.</small>
   </div>
   <h3>Theo hãng</h3>
   <div class="panel tablewrap"><table id="sales-brands"></table></div>
   <h3>Theo phân khúc</h3>
   <div class="panel tablewrap"><table id="sales-segments"></table></div>
+  <h3>Top 3 model theo từng phân khúc</h3>
+  <p class="sub" id="sales-top-note"></p>
+  <div class="panel tablewrap"><table id="sales-top-models"></table></div>
   <h3>PMH xác minh và sức bán trong từng phân khúc</h3>
   <div class="panel tablewrap"><table id="sales-pmh-groups"></table></div>
   <h3>Chênh giá danh mục cho model thiếu PMH xác minh</h3>
@@ -398,7 +401,6 @@ pre{background:var(--soft);padding:12px;border-radius:8px;overflow:auto;margin:0
   <div class="panel filters" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
     <label>Tuần <select id="sales-week"></select></label>
     <label>Hãng <select id="sales-brand"><option value="">Tất cả</option></select></label>
-    <label>Màu máy <select id="sales-color"><option value="">Tất cả</option></select></label>
     <label>Phân khúc <select id="sales-segment"><option value="">Tất cả</option></select></label>
     <label><input type="checkbox" id="sales-master"> Chỉ Master List</label>
     <input class="search" id="sales-search" type="search" placeholder="Tìm model hoặc hãng" aria-label="Tìm trong số bán tuần">
@@ -406,7 +408,7 @@ pre{background:var(--soft);padding:12px;border-radius:8px;overflow:auto;margin:0
   <div class="count" id="sales-count"></div>
   <div class="panel tablewrap"><table id="sales-table"></table></div>
   <h3>Giá theo từng nút SKU</h3>
-  <p class="sub">Giá gạch và giá đỏ được đối chiếu bằng URL chính xác sau khi chọn SKU. Số “Đã bán” của card không được nhân cho các SKU này. Bộ lọc Màu máy chỉ áp dụng bảng card vì một SKU có thể gồm nhiều màu.</p>
+  <p class="sub">Giá gạch và giá đỏ được đối chiếu bằng URL chính xác sau khi chọn SKU. Số “Đã bán” của card không được nhân cho các SKU này.</p>
   <div class="count" id="sales-sku-count"></div>
   <div class="panel tablewrap"><table id="sales-sku-table"></table></div>
   <h3>Máy chưa có giá hoặc chưa công bố số bán</h3>
@@ -2676,6 +2678,16 @@ function updateRiseTabIcon(){
   const icon = document.getElementById("tab-rise-icon");
   if(icon) icon.innerHTML = isRiseUnlocked() ? "&#128275;" : "&#128274;";
 }
+function salesDisplayName(row){
+  let name=String(row.name||'').replace(/^Điện thoại\s+/i,'').trim();
+  const color=String(row.color||'').trim();
+  if(color&&name.toLocaleLowerCase('vi-VN').endsWith(' '+color.toLocaleLowerCase('vi-VN')))
+    name=name.slice(0,-color.length).trim();
+  return name;
+}
+function salesFamilyName(row){
+  return salesDisplayName(row).replace(/\s+\d+\s*(?:GB|TB)(?:\s*\/\s*\d+\s*(?:GB|TB))?\s*$/i,'').trim();
+}
 function renderWeeklySales(){
   const weekSelector=$("sales-week"), selectedWeek=weekSelector.value;
   weekSelector.innerHTML=[...SALES_WEEKLY.snapshots].reverse().map(s=>
@@ -2686,7 +2698,8 @@ function renderWeeklySales(){
   const report=SALES_WEEKLY.reports.find(x=>x.week===snapshot?.week);
   if(!snapshot){
     $("sales-summary").textContent="Chưa có mốc quét số bán. Lịch quét tự động chạy mỗi thứ Năm, thứ Sáu là lượt dự phòng.";
-    for(const id of ["sales-brands","sales-segments","sales-pmh-groups","sales-catalog-pmh-groups","sales-table","sales-sku-table","sales-pending-table"])
+    $("sales-top-note").textContent="Chưa có dữ liệu để xếp hạng.";
+    for(const id of ["sales-brands","sales-segments","sales-top-models","sales-pmh-groups","sales-catalog-pmh-groups","sales-table","sales-sku-table","sales-pending-table"])
       $(id).innerHTML="";
     return;
   }
@@ -2720,12 +2733,6 @@ function renderWeeklySales(){
   brandSelector.innerHTML='<option value="">Tất cả</option>'+brands.map(b=>
     `<option value="${esc(b)}">${esc(bdisp(b))}</option>`).join('');
   brandSelector.value=brands.includes(wantedBrand)?wantedBrand:'';
-  const colors=[...new Set(rows.map(r=>r.color).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
-  const colorSelector=$("sales-color"), wantedColor=colorSelector.value;
-  colorSelector.innerHTML='<option value="">Tất cả</option>'+colors.map(c=>
-    `<option value="${esc(c)}">${esc(c)}</option>`).join('')+
-    (rows.some(r=>!r.color)?'<option value="__unknown">Chưa rõ</option>':'');
-  colorSelector.value=colors.includes(wantedColor)||wantedColor==='__unknown'?wantedColor:'';
   const selector=$("sales-segment"), wanted=selector.value;
   selector.innerHTML='<option value="">Tất cả</option>'+segs.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
   selector.value=segs.includes(wanted)?wanted:'';
@@ -2733,6 +2740,37 @@ function renderWeeklySales(){
     cardCount:rows.filter(r=>r.segment===s).length}));
   const summaryBySeg=new Map(segSummary.map(s=>[s.segment,s]));
   const range=(low,high)=>low==null?'–':low===high?fmt(low):`${fmt(low)}–${fmt(high)}`;
+  const hasWeeklyGrowth=!!report&&active.some(r=>r.sales?.state==='comparable'&&r.sales.low>0);
+  const topBasis=hasWeeklyGrowth?'weekly':'cumulative';
+  $("sales-top-note").textContent=hasWeeklyGrowth?
+    `Xếp theo cận dưới số bán tăng trong cùng kỳ ${report.from.replace('T',' ')} → ${report.to.replace('T',' ')}. Chỉ nhận mức tăng xác minh được; khoảng số bán có thể chồng lấn nên thứ hạng là tham khảo. Mỗi model lấy một card đại diện, không cộng các SKU.`:
+    'Chưa có mức tăng cùng kỳ được xác minh. Top 3 dưới đây xếp theo số “Đã bán” tích lũy đang công bố, chỉ để tham khảo; model ra mắt sớm có lợi thế. Mỗi model lấy một card đại diện, không cộng các SKU.';
+  const topRows=[];
+  for(const seg of segs){
+    const distinct=new Map();
+    for(const r of active.filter(x=>x.segment===seg)){
+      const metric=topBasis==='weekly'?(r.sales?.state==='comparable'&&r.sales.low>0?r.sales:null):r.sold;
+      if(!metric) continue;
+      const family=salesFamilyName(r);
+      const key=`${brandOf(r)}|${family.toLocaleLowerCase('vi-VN')}`;
+      const prior=distinct.get(key);
+      if(!prior||metric.low>prior.metric.low||
+          (metric.low===prior.metric.low&&metric.high>prior.metric.high))
+        distinct.set(key,{row:r,family,metric});
+    }
+    const ranked=[...distinct.values()].sort((a,b)=>b.metric.low-a.metric.low||
+      b.metric.high-a.metric.high||a.family.localeCompare(b.family,'vi')).slice(0,3);
+    if(!ranked.length){
+      topRows.push(`<tr><td>${esc(seg)}</td><td colspan="4">${topBasis==='weekly'?'Chưa có mức tăng xác minh':'Chưa có số bán công bố'}</td></tr>`);
+      continue;
+    }
+    ranked.forEach((item,i)=>topRows.push(`<tr><td>${esc(seg)}</td><td class="n">${i+1}</td>`+
+      `<td class="bcell sales-brand" data-b="${esc(brandOf(item.row))}">${esc(bdisp(brandOf(item.row)))}</td>`+
+      `<td class="sales-name"><a href="https://www.thegioididong.com${esc(item.row.url)}" target="_blank" rel="noopener">${esc(item.family)}</a></td>`+
+      `<td class="n">${topBasis==='weekly'?range(item.metric.low,item.metric.high):esc(item.row.soldText)}</td></tr>`));
+  }
+  $("sales-top-models").innerHTML='<thead><tr><th>Phân khúc</th><th class="n">Hạng</th><th>Hãng</th><th>Model</th><th class="n">'+
+    (topBasis==='weekly'?'Tăng cùng kỳ (ước lượng)':'Đã bán tích lũy')+'</th></tr></thead><tbody>'+topRows.join('')+'</tbody>';
   $("sales-brands").innerHTML='<thead><tr><th>Hãng</th><th class="n">Có giá và số bán</th><th class="n">Chờ dữ liệu</th><th class="n">So được 2 tuần</th><th class="n">Tăng cộng gộp (ước lượng)</th></tr></thead><tbody>'+
     brands.map(b=>{const group=rows.filter(r=>brandOf(r)===b),comp=group.filter(r=>r.sales?.state==='comparable');
       return `<tr><td class="bcell sales-brand" data-b="${esc(b)}">${esc(bdisp(b))}</td><td class="n">${group.filter(r=>!statusOf(r)).length}</td><td class="n">${group.filter(statusOf).length}</td><td class="n">${comp.length}</td><td class="n">${comp.length?range(comp.reduce((n,r)=>n+r.sales.low,0),comp.reduce((n,r)=>n+r.sales.high,0)):'–'}</td></tr>`;
@@ -2753,10 +2791,9 @@ function renderWeeklySales(){
     '<tbody><tr><td>Chờ hai mốc quét tuần có cặp giá danh mục và số bán để so sánh.</td></tr></tbody>';
   const query=$("sales-search").value.trim().toLocaleLowerCase('vi-VN');
   const matches=r=>(!brandSelector.value||brandOf(r)===brandSelector.value)&&
-    (!colorSelector.value||(colorSelector.value==='__unknown'?!r.color:r.color===colorSelector.value))&&
     (!selector.value||r.segment===selector.value)&&
     (!$('sales-master').checked||r.master)&&
-    (!query||`${r.name} ${brandOf(r)} ${r.color||''} ${r.master||''}`.toLocaleLowerCase('vi-VN').includes(query));
+    (!query||`${salesDisplayName(r)} ${brandOf(r)} ${r.master||''}`.toLocaleLowerCase('vi-VN').includes(query));
   const sortRows=(a,b)=>brands.indexOf(brandOf(a))-brands.indexOf(brandOf(b))||
     a.name.localeCompare(b.name,'vi');
   const filtered=active.filter(matches).sort(sortRows);
@@ -2764,9 +2801,8 @@ function renderWeeklySales(){
   $("sales-count").textContent=`${filtered.length}/${active.length} card có giá và số bán`;
   $("sales-pending-count").textContent=`${waiting.length}/${pending.length} card chưa đủ dữ liệu`;
   const brandCell=r=>`<td class="bcell sales-brand" data-b="${esc(brandOf(r))}">${esc(bdisp(brandOf(r)))}</td>`;
-  const colorCell=r=>`<td>${esc(r.color||'Chưa rõ')}</td>`;
-  const nameCell=r=>`<td class="sales-name"><a href="https://www.thegioididong.com${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>${r.master?`<br><small>Master: ${esc(r.master)}</small>`:''}</td>`;
-  $("sales-table").innerHTML='<thead><tr><th>Hãng</th><th>Sản phẩm trên TGDĐ</th><th>Màu máy</th><th>Phân khúc</th><th>Giá gạch</th><th>Giá đỏ</th><th>PMH / chênh giá danh mục</th><th>Đã bán hiện tại</th><th>Tăng trong tuần</th><th>So với phân khúc</th></tr></thead><tbody>'+
+  const nameCell=r=>`<td class="sales-name"><a href="https://www.thegioididong.com${esc(r.url)}" target="_blank" rel="noopener">${esc(salesDisplayName(r))}</a>${r.master?`<br><small>Master: ${esc(r.master)}</small>`:''}</td>`;
+  $("sales-table").innerHTML='<thead><tr><th>Hãng</th><th>Sản phẩm trên TGDĐ</th><th>Phân khúc</th><th>Giá gạch</th><th>Giá đỏ</th><th>PMH / chênh giá danh mục</th><th>Đã bán hiện tại</th><th>Tăng trong tuần</th><th>So với phân khúc</th></tr></thead><tbody>'+
     filtered.map(r=>{const sales=r.sales;
       const change=!report?'Chờ tuần sau':sales?.state==='reset'?'Bộ đếm giảm; không so':
         sales?.state==='comparable'?range(sales.low,sales.high):'Chưa có cặp số';
@@ -2779,7 +2815,7 @@ function renderWeeklySales(){
         pmh=(c?`${fmt(c.before)} → ${fmt(c.after)} đ (${c.change>=0?'+':''}${fmt(c.change)})`:
           `${fmt(r.catalogPmh)} đ`)+` · Đen − đỏ #o=3`;
       } else pmh='Chưa có cặp giá duy nhất';
-      return `<tr>${brandCell(r)}${nameCell(r)}${colorCell(r)}<td>${esc(r.segment||'Chưa rõ')}</td><td>${r.catalogBlack==null?'–':fmt(r.catalogBlack)+' đ'}</td><td>${r.catalogRed==null?'–':fmt(r.catalogRed)+' đ'}</td><td>${esc(pmh)}</td><td>${esc(r.soldText)}</td><td>${esc(change)}</td><td>${esc(r.assessment||'–')}</td></tr>`;
+      return `<tr>${brandCell(r)}${nameCell(r)}<td>${esc(r.segment||'Chưa rõ')}</td><td>${r.catalogBlack==null?'–':fmt(r.catalogBlack)+' đ'}</td><td>${r.catalogRed==null?'–':fmt(r.catalogRed)+' đ'}</td><td>${esc(pmh)}</td><td>${esc(r.soldText)}</td><td>${esc(change)}</td><td>${esc(r.assessment||'–')}</td></tr>`;
     }).join('')+'</tbody>';
   const skuFiltered=skuRows.filter(r=>(!brandSelector.value||brandOf(r)===brandSelector.value)&&
     (!selector.value||r.segment===selector.value)&&
@@ -2796,10 +2832,10 @@ function renderWeeklySales(){
         r.source==='embedded_url_unverified'?'Chưa xác minh popup':'Nhiều giá hoặc thiếu giá';
       return `<tr>${brandCell(r)}${nameCell(r)}<td>${esc(r.segment||'Chưa rõ')}</td><td>${r.black==null?'–':fmt(r.black)+' đ'}</td><td>${r.red==null?'–':fmt(r.red)+' đ'}</td><td>${esc(pmh)}</td><td>${esc(source)}</td></tr>`;
     }).join('')+'</tbody>';
-  $("sales-pending-table").innerHTML='<thead><tr><th>Hãng</th><th>Sản phẩm trên TGDĐ</th><th>Màu máy</th><th>Tình trạng nguồn</th></tr></thead><tbody>'+
-    waiting.map(r=>`<tr>${brandCell(r)}${nameCell(r)}${colorCell(r)}<td>${esc(statusOf(r))}</td></tr>`).join('')+'</tbody>';
+  $("sales-pending-table").innerHTML='<thead><tr><th>Hãng</th><th>Sản phẩm trên TGDĐ</th><th>Tình trạng nguồn</th></tr></thead><tbody>'+
+    waiting.map(r=>`<tr>${brandCell(r)}${nameCell(r)}<td>${esc(statusOf(r))}</td></tr>`).join('')+'</tbody>';
 }
-for(const id of ['sales-week','sales-brand','sales-color','sales-segment','sales-master','sales-search'])
+for(const id of ['sales-week','sales-brand','sales-segment','sales-master','sales-search'])
   document.getElementById(id)?.addEventListener(id==='sales-search'?'input':'change',renderWeeklySales);
 
 function doSwitchTab(tab){
