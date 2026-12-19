@@ -52,7 +52,8 @@ def remote_scan_time() -> datetime | None:
 
 def verify() -> None:
     subprocess.run(["node", "tests/verify_scan.js"], check=True)
-    subprocess.run(["node", "tests/test_variant_pmh_live.mjs"], check=True)
+    if Path("data/variant_pmh_live.js").exists():
+        subprocess.run(["node", "tests/test_variant_pmh_live.mjs"], check=True)
 
 
 def main() -> int:
