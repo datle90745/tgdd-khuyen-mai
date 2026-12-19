@@ -2820,8 +2820,16 @@ function renderWeeklySales(){
     (!selector.value||r.segment===selector.value)&&
     (!$('sales-master').checked||r.master)&&
     (!query||`${salesDisplayName(r)} ${brandOf(r)} ${r.master||''}`.toLocaleLowerCase('vi-VN').includes(query));
+  const salesRrp=r=>livePmh(r)?.rrp??
+    (Object.hasOwn(r,'catalogBlack')?r.catalogBlack:r.black)??0;
+  const salesSegment=r=>r.segment||(salesRrp(r)>0?rseg(salesRrp(r)):null);
+  const segmentRank=r=>{
+    const rank=SEG_ORDER.indexOf(salesSegment(r));
+    return rank<0?SEG_ORDER.length:rank;
+  };
   const sortRows=(a,b)=>brands.indexOf(brandOf(a))-brands.indexOf(brandOf(b))||
-    a.name.localeCompare(b.name,'vi');
+    segmentRank(a)-segmentRank(b)||salesRrp(b)-salesRrp(a)||
+    salesDisplayName(a).localeCompare(salesDisplayName(b),'vi');
   const filtered=active.filter(matches).sort(sortRows);
   const waiting=pending.filter(matches).sort(sortRows);
   $("sales-count").textContent=`${filtered.length}/${active.length} card có giá và số bán`;

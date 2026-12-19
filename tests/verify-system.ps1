@@ -114,6 +114,10 @@ Assert-Check "Trong cua so $($GateCfg.scansJsRetention) dot gan nhat, data/scans
 # NHÓM 1: QUY TẮC BẤT BIẾN SCRAPER (SCAN_TGDD.PY)
 # ------------------------------------------------------------------------------
 Write-Host "`n--- [Nhom 1] Kiem tra quy tac Scraper (scraper/scan_tgdd.py) ---" -ForegroundColor Yellow
+Assert-Check "Cloudflare proxy phai lay PDP cung khu vuc Ha Noi voi danh muc" {
+    & node tests/test_proxy_region.mjs | Out-Null
+    $LASTEXITCODE -eq 0
+} "Proxy khong ep khu vuc Ha Noi hoac de lo cookie khach hang"
 
 $scanScript = "scraper/scan_tgdd.py"
 Assert-Check "File scraper/scan_tgdd.py phai ton tai" {
@@ -961,6 +965,49 @@ if (-not (Test-Path $e2eHtml)) {
 
     # Kiem tra truc tiep DOM cua index.html va promotion tgdd.html xem ca 2 bien the A7 Pro 5G co render day du so lieu rieng biet hay khong
     $domCheckFiles = @("index.html", "promotion tgdd.html")
+    $sortProbeFile = Join-Path (Get-Location) "_sales_sort_probe.html"
+    $sortProbeOut = Join-Path $env:TEMP "sales_sort_probe_out.html"
+    $sortProbeScript = @'
+<script>
+try {
+  renderWeeklySales();
+  const check = id => {
+    const seen = new Set();
+    let lastBrand = null, lastRank = -1, lastPrice = Infinity;
+    for (const row of document.querySelectorAll('#' + id + ' tbody tr')) {
+      const cells = row.querySelectorAll('td');
+      const brand = cells[0].textContent.trim();
+      const rank = SEG_ORDER.indexOf(cells[2].textContent.trim());
+      const segmentRank = rank < 0 ? SEG_ORDER.length : rank;
+      const price = Number(cells[3].textContent.replace(/\D/g, ''));
+      if (brand !== lastBrand) {
+        if (seen.has(brand)) return false;
+        seen.add(brand); lastBrand = brand; lastRank = -1; lastPrice = Infinity;
+      }
+      if (segmentRank < lastRank ||
+          (segmentRank === lastRank && price > lastPrice)) return false;
+      lastRank = segmentRank; lastPrice = price;
+    }
+    return seen.size > 0;
+  };
+  document.body.setAttribute('data-sort-check',
+    check('sales-table') && check('sales-sku-table') ? 'PASS' : 'FAIL');
+} catch (_) { document.body.setAttribute('data-sort-check', 'ERROR'); }
+</script>
+'@
+    try {
+        $sortSource = (Get-Content "index.html" -Raw -Encoding UTF8).Replace('</body>', "$sortProbeScript</body>")
+        [IO.File]::WriteAllText($sortProbeFile, $sortSource, [Text.UTF8Encoding]::new($false))
+        $sortUrl = "file:///$(($sortProbeFile -replace '\\','/'))"
+        cmd /c "`"$chromePath`" --headless=old --dump-dom `"$sortUrl`" 2>nul > `"$sortProbeOut`""
+        $sortDom = if (Test-Path $sortProbeOut) { Get-Content $sortProbeOut -Raw -Encoding UTF8 } else { "" }
+        $sortPass = $sortDom -match 'data-sort-check="PASS"'
+    } finally {
+        Remove-Item -LiteralPath $sortProbeFile, $sortProbeOut -Force -ErrorAction SilentlyContinue
+    }
+    Assert-Check "DOM E2E: bang so ban xep hang theo hang, phan khuc giam dan, gia giam dan" {
+        $sortPass
+    } "Bang card, SKU hoac may cho du lieu sap xep sai"
     # Compare the rendered prices with this run's verified scan, not an old price.
     $latestSource = Get-Content "data/latest.js" -Raw -Encoding UTF8
     $latestJson = [regex]::Match($latestSource, '(?s)window\.LATEST\s*=\s*(\{.*\});').Groups[1].Value

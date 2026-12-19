@@ -59,6 +59,7 @@ HEADERS = {
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7",
     "Referer": "https://www.thegioididong.com/",
+    "Cookie": "tgdd_provinceId=1000; tgdd_provinceName=H%C3%A0%20N%E1%BB%99i",
 }
 
 # Đi qua Cloudflare Worker (cloudflare-worker.js) vì TGDĐ chặn IP của GitHub Actions.

@@ -15,6 +15,13 @@ import scan_market
 
 
 class FlashVerifyTests(unittest.TestCase):
+    def test_direct_product_page_uses_hanoi_region(self):
+        with (patch.object(scan_tgdd, "CF_PROXY_URL", ""),
+              patch.object(scan_tgdd.requests, "get", return_value=SimpleNamespace(status_code=200)) as get):
+            scan_tgdd.http_get("https://www.thegioididong.com/dtdd/oppo-reno13-5g")
+            self.assertEqual(get.call_args.kwargs["headers"]["Cookie"],
+                             "tgdd_provinceId=1000; tgdd_provinceName=H%C3%A0%20N%E1%BB%99i")
+
     def test_windows_variant_snapshot_requires_same_batch_and_fresh_time(self):
         now = datetime.now(timezone.utc)
         snapshot = {"batch_id": "batch-this-run", "scanned_at": now.isoformat(),

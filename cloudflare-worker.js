@@ -14,6 +14,9 @@ try { target = new URL(url.searchParams.get("url") || ""); } catch { return new 
 if (target.protocol !== "https:" || !ALLOWED.has(target.hostname)) return new Response("Host not allowed\n", {status: 403});
 const headers = {"User-Agent": UA, "Accept": "text/html,application/json,*/*;q=0.8", "Accept-Language": "vi-VN,vi;q=0.9,en-US;q=0.8"};
 for (const h of PASS) { const v = request.headers.get(h); if (v) headers[h] = v; }
+// The category API uses provinceId=1000 (Hanoi); PDP HTML must use the same region.
+if (target.hostname === "www.thegioididong.com" || target.hostname === "thegioididong.com")
+  headers.Cookie = "tgdd_provinceId=1000; tgdd_provinceName=H%C3%A0%20N%E1%BB%99i";
 const init = {method: request.method === "POST" ? "POST" : "GET", headers, redirect: "follow"};
 if (init.method === "POST") init.body = await request.arrayBuffer();
 const up = await fetch(target.toString(), init);
