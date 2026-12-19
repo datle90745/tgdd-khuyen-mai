@@ -2896,18 +2896,17 @@ function renderWeeklySales(){
       const change=!report?'Chờ tuần sau':sales?.state==='reset'?'Bộ đếm giảm; không so':
         sales?.state==='comparable'?range(sales.low,sales.high):'Chưa có cặp số';
       const verified=livePmh(r);
-      let pmh;
-      if(verified) pmh=`${fmt(verified.pmh)} đ · PMH xác minh · trang chi tiết đúng SKU`;
-      else if(r.pmh&&typeof r.pmh==='object')
-        pmh=`${fmt(r.pmh.before)} → ${fmt(r.pmh.after)} đ (${r.pmh.change>=0?'+':''}${fmt(r.pmh.change)}) · PMH xác minh`;
-      else if(Number.isInteger(r.pmh)) pmh=`${fmt(r.pmh)} đ · PMH tại mốc quét tuần`;
-      else if(Number.isInteger(r.catalogPmh)) {
-        const c=r.catalogPmhChange;
-        pmh=(c?`${fmt(c.before)} → ${fmt(c.after)} đ (${c.change>=0?'+':''}${fmt(c.change)})`:
-          `${fmt(r.catalogPmh)} đ`)+` · Đen − đỏ #o=3`;
-      } else pmh='Chưa xác minh PMH đúng SKU';
+      let pmh=null,pmhSource='PMH chưa xác minh';
+      if(verified){pmh=verified.pmh;pmhSource=verified.source;}
+      else if(r.pmh&&typeof r.pmh==='object'){
+        pmh=r.pmh.after;pmhSource='PMH xác minh tại mốc quét tuần';
+      }else if(Number.isInteger(r.pmh)){
+        pmh=r.pmh;pmhSource='PMH xác minh tại mốc quét tuần';
+      }else if(Number.isInteger(r.catalogPmh)){
+        pmh=r.catalogPmh;pmhSource='Chênh giá danh mục tham khảo; PMH chưa xác minh';
+      }
       const black=verified?.rrp??r.catalogBlack,red=verified?.red??r.catalogRed;
-      return `<tr>${brandCell(r)}${nameCell(r)}<td>${esc(r.segment||'Chưa rõ')}</td><td>${black==null?'–':fmt(black)+' đ'}</td><td>${red==null?'–':fmt(red)+' đ'}</td><td>${esc(pmh)}</td><td>${esc(r.soldText)}</td><td>${esc(change)}</td><td>${esc(r.assessment||'–')}</td></tr>`;
+      return `<tr>${brandCell(r)}${nameCell(r)}<td>${esc(r.segment||'Chưa rõ')}</td><td>${black==null?'–':fmt(black)+' đ'}</td><td>${red==null?'–':fmt(red)+' đ'}</td><td title="${esc(pmhSource)}">${pmh==null?'–':fmt(pmh)+' đ'}</td><td>${esc(r.soldText)}</td><td>${esc(change)}</td><td>${esc(r.assessment||'–')}</td></tr>`;
     }).join('')+'</tbody>';
   const skuFiltered=skuRows.filter(r=>(!brandSelector.value||brandOf(r)===brandSelector.value)&&
     (!selector.value||r.segment===selector.value)&&
@@ -2916,20 +2915,17 @@ function renderWeeklySales(){
     .sort(sortRows);
   $("sales-sku-count").textContent=`${skuFiltered.length}/${skuRows.length} SKU bổ sung; `+
     `${skuFiltered.filter(r=>livePmh(r)||Number.isInteger(r.pmh)).length} có PMH xác minh theo đúng URL`;
-  $("sales-sku-table").innerHTML='<thead><tr><th>Hãng</th><th>SKU đúng URL</th><th>Phân khúc</th><th>Giá gạch</th><th>Giá đỏ</th><th>PMH / chênh giá</th><th>Nguồn xác minh</th></tr></thead><tbody>'+
+  $("sales-sku-table").innerHTML='<thead><tr><th>Hãng</th><th>SKU đúng URL</th><th>Phân khúc</th><th>Giá gạch</th><th>Giá đỏ</th><th>PMH / chênh giá</th></tr></thead><tbody>'+
     skuFiltered.map(r=>{
-      const price=r.catalogPmh!==null?`${fmt(r.catalogPmh)} đ · Đen − đỏ SKU`:'Chưa có cặp giá duy nhất';
       const verified=livePmh(r);
-      const pmh=verified?`${fmt(verified.pmh)} đ · PMH xác minh`:
-        Number.isInteger(r.pmh)?`${fmt(r.pmh)} đ · PMH tại mốc quét tuần`:
-        r.catalogPmh!==null?price:'Chưa xác minh PMH đúng SKU';
+      const pmh=verified?.pmh??(Number.isInteger(r.pmh)?r.pmh:r.catalogPmh);
       const source=verified?.source||(Number.isInteger(r.pmh)?'Quét PMH tại mốc tuần · đúng SKU':
         r.source==='popup_exact_url'?'Giá popup đúng URL; chưa xác minh PMH':
         'Giá popup thiếu hoặc nhiều mức; chưa xác minh PMH');
       const black=verified?.rrp??r.black,red=verified?.red??r.red;
       return `<tr>${brandCell(r)}${nameCell(r)}<td>${esc(r.segment||
         (black?rseg(black):'Chưa rõ'))}</td><td>${black==null?'–':fmt(black)+' đ'}</td>`+
-        `<td>${red==null?'–':fmt(red)+' đ'}</td><td>${esc(pmh)}</td><td>${esc(source)}</td></tr>`;
+        `<td>${red==null?'–':fmt(red)+' đ'}</td><td title="${esc(source)}">${pmh==null?'–':fmt(pmh)+' đ'}</td></tr>`;
     }).join('')+'</tbody>';
   $("sales-pending-table").innerHTML='<thead><tr><th>Hãng</th><th>Sản phẩm trên TGDĐ</th><th>Tình trạng nguồn</th></tr></thead><tbody>'+
     waiting.map(r=>`<tr>${brandCell(r)}${nameCell(r)}<td>${esc(statusOf(r))}</td></tr>`).join('')+'</tbody>';
