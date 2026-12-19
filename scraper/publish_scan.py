@@ -15,6 +15,7 @@ PUBLISH_PATHS = (
     "data/scans", "data/scans.js", "data/latest.js", "data/links.js",
     "data/promos.js", "data/new_launches.js", "data/market.js", "data/market_latest.js",
     "data/alerts.js", "data/rises.js", "data/fpt.js", "data/market_last.json",
+    "data/variant_pmh_live.js",
     "scraper/products.csv", "index.html", "promotion tgdd.html",
     "promotion tgdd standalone.html", "promotion tgdd",
 )
@@ -51,6 +52,7 @@ def remote_scan_time() -> datetime | None:
 
 def verify() -> None:
     subprocess.run(["node", "tests/verify_scan.js"], check=True)
+    subprocess.run(["node", "tests/test_variant_pmh_live.mjs"], check=True)
 
 
 def main() -> int:

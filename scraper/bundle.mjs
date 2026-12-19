@@ -13,7 +13,7 @@ const write=(name,content)=>{
 };
 const dataFiles=['data.js','scans.js','latest.js','links.js','rises.js',
   'fpt.js','alerts.js','market.js','market_latest.js','promos.js',
-  'new_launches.js','sales_weekly.js'];
+  'new_launches.js','sales_weekly.js','variant_pmh_live.js'];
 const index=read('index.html');
 let bundled=index;
 const xlsx=path.join(root,'xlsx.full.min.js');

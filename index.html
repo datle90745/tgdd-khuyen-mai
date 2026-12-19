@@ -16,6 +16,7 @@
 <script src="data/latest.js?v=sync_20261219_1926"></script>
 <script src="data/links.js?v=sync_20261219_1926"></script>
 <script src="data/sales_weekly.js?v=sync_20261219_1926"></script>
+<script src="data/variant_pmh_live.js?v=sync_20261219_1926"></script>
 <script src="data/rises.js?v=sync_20261219_1926"></script>
 <script src="data/fpt.js?v=sync_20261219_1926"></script>
 <script src="data/alerts.js?v=sync_20261219_1926"></script>
@@ -2822,15 +2823,44 @@ function renderWeeklySales(){
     (!$('sales-master').checked||r.master)&&
     (!query||`${r.name} ${brandOf(r)} ${r.master||''}`.toLocaleLowerCase('vi-VN').includes(query)))
     .sort(sortRows);
+  const live=window.VARIANT_PMH_LIVE;
+  const latestFresh=LATEST&&Date.now()-Date.parse(LATEST.scanned_at)>=0&&
+    Date.now()-Date.parse(LATEST.scanned_at)<=3*3600*1000;
+  const overlayFresh=latestFresh&&live?.scanned_at===LATEST.scanned_at&&live?.run_id===LATEST.run_id&&
+    live?.weekly_at===snapshot.scannedAt;
+  const overlayRows=new Map(overlayFresh?live.rows.map(x=>[x.url,x]):[]);
+  const coreRows=new Map();
+  if(latestFresh) for(const x of LATEST.rows){
+    const url=LINKS[x.model];
+    if(url) try{coreRows.set(new URL(url).pathname.toLowerCase(),x)}catch(_){}
+  }
+  const currentWeek=snapshot===SALES_WEEKLY.snapshots.at(-1);
+  const livePmh=r=>{
+    if(!currentWeek) return null;
+    const core=coreRows.get(r.url);
+    if(core?.status==='active'&&Number.isInteger(core.pmh))
+      return {pmh:core.pmh,rrp:core.rrp,red:core.red,source:'Quét PMH 3 giờ · đúng SKU'};
+    const extra=overlayRows.get(r.url);
+    if(extra?.status==='active'&&Number.isInteger(extra.pmh))
+      return {pmh:extra.pmh,rrp:extra.rrp,red:extra.red,source:'Trang chi tiết đúng SKU · quét 3 giờ'};
+    return null;
+  };
   $("sales-sku-count").textContent=`${skuFiltered.length}/${skuRows.length} SKU bổ sung; `+
-    `${skuFiltered.filter(r=>r.catalogPmh!==null).length} có cặp giá xác minh`;
-  $("sales-sku-table").innerHTML='<thead><tr><th>Hãng</th><th>SKU đúng URL</th><th>Phân khúc</th><th>Giá gạch</th><th>Giá đỏ</th><th>PMH / chênh giá</th><th>Nguồn giá</th></tr></thead><tbody>'+
+    `${skuFiltered.filter(r=>livePmh(r)||Number.isInteger(r.pmh)).length} có PMH xác minh theo đúng URL`;
+  $("sales-sku-table").innerHTML='<thead><tr><th>Hãng</th><th>SKU đúng URL</th><th>Phân khúc</th><th>Giá gạch</th><th>Giá đỏ</th><th>PMH / chênh giá</th><th>Nguồn xác minh</th></tr></thead><tbody>'+
     skuFiltered.map(r=>{
       const price=r.catalogPmh!==null?`${fmt(r.catalogPmh)} đ · Đen − đỏ SKU`:'Chưa có cặp giá duy nhất';
-      const pmh=Number.isInteger(r.pmh)?`${fmt(r.pmh)} đ · PMH xác minh` : price;
-      const source=r.source==='popup_exact_url'?'Popup đúng URL SKU':
-        r.source==='embedded_url_unverified'?'Chưa xác minh popup':'Nhiều giá hoặc thiếu giá';
-      return `<tr>${brandCell(r)}${nameCell(r)}<td>${esc(r.segment||'Chưa rõ')}</td><td>${r.black==null?'–':fmt(r.black)+' đ'}</td><td>${r.red==null?'–':fmt(r.red)+' đ'}</td><td>${esc(pmh)}</td><td>${esc(source)}</td></tr>`;
+      const verified=livePmh(r);
+      const pmh=verified?`${fmt(verified.pmh)} đ · PMH xác minh`:
+        Number.isInteger(r.pmh)?`${fmt(r.pmh)} đ · PMH tại mốc quét tuần`:
+        r.catalogPmh!==null?price:'Chưa xác minh PMH đúng SKU';
+      const source=verified?.source||(Number.isInteger(r.pmh)?'Quét PMH tại mốc tuần · đúng SKU':
+        r.source==='popup_exact_url'?'Giá popup đúng URL; chưa xác minh PMH':
+        'Giá popup thiếu hoặc nhiều mức; chưa xác minh PMH');
+      const black=verified?.rrp??r.black,red=verified?.red??r.red;
+      return `<tr>${brandCell(r)}${nameCell(r)}<td>${esc(r.segment||
+        (black?rseg(black):'Chưa rõ'))}</td><td>${black==null?'–':fmt(black)+' đ'}</td>`+
+        `<td>${red==null?'–':fmt(red)+' đ'}</td><td>${esc(pmh)}</td><td>${esc(source)}</td></tr>`;
     }).join('')+'</tbody>';
   $("sales-pending-table").innerHTML='<thead><tr><th>Hãng</th><th>Sản phẩm trên TGDĐ</th><th>Tình trạng nguồn</th></tr></thead><tbody>'+
     waiting.map(r=>`<tr>${brandCell(r)}${nameCell(r)}<td>${esc(statusOf(r))}</td></tr>`).join('')+'</tbody>';
