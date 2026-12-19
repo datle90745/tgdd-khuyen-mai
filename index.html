@@ -2707,6 +2707,28 @@ function renderWeeklySales(){
   const ageDays=(Date.now()-Date.parse(snapshot.scannedAt))/86400000;
   const rows=report?.rows||snapshot.rows;
   const skuRows=Array.isArray(snapshot.variants)?snapshot.variants:[];
+  const live=window.VARIANT_PMH_LIVE;
+  const latestFresh=LATEST&&Date.now()-Date.parse(LATEST.scanned_at)>=0&&
+    Date.now()-Date.parse(LATEST.scanned_at)<=3*3600*1000;
+  const overlayFresh=latestFresh&&live?.scanned_at===LATEST.scanned_at&&live?.run_id===LATEST.run_id&&
+    live?.weekly_at===snapshot.scannedAt;
+  const overlayRows=new Map(overlayFresh?live.rows.map(x=>[x.url,x]):[]);
+  const coreRows=new Map();
+  if(latestFresh) for(const x of LATEST.rows){
+    const url=LINKS[x.model];
+    if(url) try{coreRows.set(new URL(url).pathname.toLowerCase(),x)}catch(_){}
+  }
+  const currentWeek=snapshot===SALES_WEEKLY.snapshots.at(-1);
+  const livePmh=r=>{
+    if(!currentWeek) return null;
+    const core=coreRows.get(r.url);
+    if(core?.status==='active'&&Number.isInteger(core.pmh))
+      return {pmh:core.pmh,rrp:core.rrp,red:core.red,source:'Quét PMH 3 giờ · đúng SKU'};
+    const extra=overlayRows.get(r.url);
+    if(extra?.status==='active'&&Number.isInteger(extra.pmh))
+      return {pmh:extra.pmh,rrp:extra.rrp,red:extra.red,source:'Trang chi tiết đúng SKU · quét 3 giờ'};
+    return null;
+  };
   const brandOf=r=>{
     const raw=typeof r.brand==="string"?r.brand:r.brand?.brandName||"Chưa rõ";
     return /^vivo$/i.test(raw)?"Vivo":/^iPhone \(Apple\)$/i.test(raw)?"Apple":raw;
@@ -2715,7 +2737,7 @@ function renderWeeklySales(){
     !r.rrp?"Chưa có giá":!r.sold?"Chưa công bố số bán":null);
   const active=rows.filter(r=>!statusOf(r));
   const pending=rows.filter(r=>statusOf(r));
-  const fallbackCount=active.filter(r=>r.pmh==null&&Number.isInteger(r.catalogPmh)).length;
+  const fallbackCount=active.filter(r=>r.pmh==null&&!livePmh(r)&&Number.isInteger(r.catalogPmh)).length;
   $("sales-summary").textContent=`Mốc ${snapshot.week}: ${snapshot.scannedAt.replace('T',' ')}; `+
     `${snapshot.rows.length} card; ${active.length} có giá và số bán, ${pending.length} cần theo dõi riêng, `+
     `${snapshot.rows.filter(r=>r.master).length} SKU Master List trên card và ${skuRows.filter(r=>r.master).length} SKU ở nút dung lượng; `+
@@ -2807,44 +2829,25 @@ function renderWeeklySales(){
     filtered.map(r=>{const sales=r.sales;
       const change=!report?'Chờ tuần sau':sales?.state==='reset'?'Bộ đếm giảm; không so':
         sales?.state==='comparable'?range(sales.low,sales.high):'Chưa có cặp số';
+      const verified=livePmh(r);
       let pmh;
-      if(r.pmh&&typeof r.pmh==='object')
+      if(verified) pmh=`${fmt(verified.pmh)} đ · PMH xác minh · trang chi tiết đúng SKU`;
+      else if(r.pmh&&typeof r.pmh==='object')
         pmh=`${fmt(r.pmh.before)} → ${fmt(r.pmh.after)} đ (${r.pmh.change>=0?'+':''}${fmt(r.pmh.change)}) · PMH xác minh`;
-      else if(Number.isInteger(r.pmh)) pmh=`${fmt(r.pmh)} đ · PMH xác minh`;
+      else if(Number.isInteger(r.pmh)) pmh=`${fmt(r.pmh)} đ · PMH tại mốc quét tuần`;
       else if(Number.isInteger(r.catalogPmh)) {
         const c=r.catalogPmhChange;
         pmh=(c?`${fmt(c.before)} → ${fmt(c.after)} đ (${c.change>=0?'+':''}${fmt(c.change)})`:
           `${fmt(r.catalogPmh)} đ`)+` · Đen − đỏ #o=3`;
-      } else pmh='Chưa có cặp giá duy nhất';
-      return `<tr>${brandCell(r)}${nameCell(r)}<td>${esc(r.segment||'Chưa rõ')}</td><td>${r.catalogBlack==null?'–':fmt(r.catalogBlack)+' đ'}</td><td>${r.catalogRed==null?'–':fmt(r.catalogRed)+' đ'}</td><td>${esc(pmh)}</td><td>${esc(r.soldText)}</td><td>${esc(change)}</td><td>${esc(r.assessment||'–')}</td></tr>`;
+      } else pmh='Chưa xác minh PMH đúng SKU';
+      const black=verified?.rrp??r.catalogBlack,red=verified?.red??r.catalogRed;
+      return `<tr>${brandCell(r)}${nameCell(r)}<td>${esc(r.segment||'Chưa rõ')}</td><td>${black==null?'–':fmt(black)+' đ'}</td><td>${red==null?'–':fmt(red)+' đ'}</td><td>${esc(pmh)}</td><td>${esc(r.soldText)}</td><td>${esc(change)}</td><td>${esc(r.assessment||'–')}</td></tr>`;
     }).join('')+'</tbody>';
   const skuFiltered=skuRows.filter(r=>(!brandSelector.value||brandOf(r)===brandSelector.value)&&
     (!selector.value||r.segment===selector.value)&&
     (!$('sales-master').checked||r.master)&&
     (!query||`${r.name} ${brandOf(r)} ${r.master||''}`.toLocaleLowerCase('vi-VN').includes(query)))
     .sort(sortRows);
-  const live=window.VARIANT_PMH_LIVE;
-  const latestFresh=LATEST&&Date.now()-Date.parse(LATEST.scanned_at)>=0&&
-    Date.now()-Date.parse(LATEST.scanned_at)<=3*3600*1000;
-  const overlayFresh=latestFresh&&live?.scanned_at===LATEST.scanned_at&&live?.run_id===LATEST.run_id&&
-    live?.weekly_at===snapshot.scannedAt;
-  const overlayRows=new Map(overlayFresh?live.rows.map(x=>[x.url,x]):[]);
-  const coreRows=new Map();
-  if(latestFresh) for(const x of LATEST.rows){
-    const url=LINKS[x.model];
-    if(url) try{coreRows.set(new URL(url).pathname.toLowerCase(),x)}catch(_){}
-  }
-  const currentWeek=snapshot===SALES_WEEKLY.snapshots.at(-1);
-  const livePmh=r=>{
-    if(!currentWeek) return null;
-    const core=coreRows.get(r.url);
-    if(core?.status==='active'&&Number.isInteger(core.pmh))
-      return {pmh:core.pmh,rrp:core.rrp,red:core.red,source:'Quét PMH 3 giờ · đúng SKU'};
-    const extra=overlayRows.get(r.url);
-    if(extra?.status==='active'&&Number.isInteger(extra.pmh))
-      return {pmh:extra.pmh,rrp:extra.rrp,red:extra.red,source:'Trang chi tiết đúng SKU · quét 3 giờ'};
-    return null;
-  };
   $("sales-sku-count").textContent=`${skuFiltered.length}/${skuRows.length} SKU bổ sung; `+
     `${skuFiltered.filter(r=>livePmh(r)||Number.isInteger(r.pmh)).length} có PMH xác minh theo đúng URL`;
   $("sales-sku-table").innerHTML='<thead><tr><th>Hãng</th><th>SKU đúng URL</th><th>Phân khúc</th><th>Giá gạch</th><th>Giá đỏ</th><th>PMH / chênh giá</th><th>Nguồn xác minh</th></tr></thead><tbody>'+

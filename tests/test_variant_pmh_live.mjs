@@ -13,7 +13,7 @@ const live=read('variant_pmh_live.js','VARIANT_PMH_LIVE');
 assert.equal(live.scanned_at,latest.scanned_at);
 assert.equal(live.run_id,latest.run_id);
 assert.equal(live.weekly_at,weekly.scannedAt);
-const targets=weekly.variants.filter(v=>v.pmh===null).map(v=>v.url).sort();
+const targets=[...weekly.rows,...weekly.variants].filter(v=>v.pmh===null).map(v=>v.url).sort();
 assert.equal(live.target_count,targets.length);
 assert.deepEqual(live.rows.map(r=>r.url),targets);
 for(const row of live.rows){
@@ -33,4 +33,4 @@ for(const row of live.rows){
     assert.ok(row.reason);
   }
 }
-console.log(`variant PMH exact-URL overlay: PASS (${live.rows.length} checked)`);
+console.log(`category PMH exact-URL overlay: PASS (${live.rows.length} checked)`);

@@ -1,4 +1,4 @@
-"""Verify PDP PMH for category SKU URLs absent from the main three-hour scan."""
+"""Verify PDP PMH for category cards and variants absent from the main scan."""
 
 from __future__ import annotations
 
@@ -71,7 +71,8 @@ def main() -> None:
     latest = read_js(ROOT / "data" / "latest.js", "LATEST")
     weekly = read_js(ROOT / "data" / "sales_weekly.js", "SALES_WEEKLY")
     snapshot = weekly["snapshots"][-1]
-    targets = [v for v in snapshot["variants"] if v["pmh"] is None]
+    targets = [row for row in [*snapshot["rows"], *snapshot["variants"]]
+               if row["pmh"] is None]
     if len({v["url"] for v in targets}) != len(targets):
         raise ValueError("duplicate variant URL")
     rows = []
@@ -88,7 +89,7 @@ def main() -> None:
                       separators=(",", ":")) + ";\n", encoding="utf-8")
     verified = sum(row["status"] == "active" for row in rows)
     positive = sum(row["status"] == "active" and row["pmh"] > 0 for row in rows)
-    print(f"Secondary SKU PMH: {len(targets)} checked, {verified} verified, "
+    print(f"Category SKU PMH: {len(targets)} checked, {verified} verified, "
           f"{positive} positive; {len(targets)-verified} unresolved.", flush=True)
 
 
