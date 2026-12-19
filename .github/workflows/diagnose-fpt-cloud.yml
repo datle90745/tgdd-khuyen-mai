@@ -11,6 +11,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v5
+      - name: Xác minh toàn bộ catalog FPT qua gateway Đông Nam Á
+        env:
+          FPT_PROXY_URL: https://gtmvn-fpt-api.datle90745.workers.dev
+          FPT_PROXY_TOKEN: ${{ secrets.FPT_PROXY_TOKEN }}
+          FPT_OUTPUT: ${{ runner.temp }}/fpt-live-check.json
+        run: node scraper/scan_fpt_cloud.mjs
       - name: Đo API production qua GitHub và Cloudflare
         env:
           CF_PROXY_URL: ${{ secrets.CF_PROXY_URL }}
