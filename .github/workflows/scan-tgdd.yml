@@ -142,7 +142,7 @@ jobs:
             exit 1
           fi
           echo "::warning::Bước quét toàn thị trường hỏng; dữ liệu TGDĐ vẫn hợp lệ nên tiếp tục."
-      - name: Xác minh PMH các SKU phụ theo đúng trang chi tiết
+      - name: Xác minh PMH card và SKU thiếu dữ liệu theo đúng trang chi tiết
         env:
           CF_PROXY_URL: ${{ secrets.CF_PROXY_URL }}
           CF_PROXY_TOKEN: ${{ secrets.CF_PROXY_TOKEN }}

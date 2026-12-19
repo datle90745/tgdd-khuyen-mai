@@ -1,4 +1,4 @@
-name: Kiểm PMH SKU phụ
+name: Kiểm PMH card và SKU
 on:
   workflow_dispatch:
 
@@ -15,7 +15,7 @@ jobs:
         with:
           python-version: '3.13'
       - run: pip install -r scraper/requirements.txt
-      - name: Quét thử PMH đúng trang SKU phụ
+      - name: Quét thử PMH đúng trang từng SKU
         env:
           CF_PROXY_URL: ${{ secrets.CF_PROXY_URL }}
           CF_PROXY_TOKEN: ${{ secrets.CF_PROXY_TOKEN }}

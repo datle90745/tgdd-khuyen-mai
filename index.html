@@ -386,7 +386,7 @@ pre{background:var(--soft);padding:12px;border-radius:8px;overflow:auto;margin:0
   <div class="panel" style="padding:16px;line-height:1.6">
     <b>Số “Đã bán” trên danh mục TGDĐ</b>
     <div id="sales-summary"></div>
-    <small>Số này là tổng tích lũy hiển thị trên thẻ sản phẩm và có thể gộp các biến thể hoặc màu; không phải doanh số riêng theo màu hay dung lượng. PMH xác minh của Master List giữ nguyên; model thiếu PMH dùng giá gạch trừ giá đỏ của card #o=3 cùng lượt quét và ghi rõ nguồn. Mức chênh giá danh mục này có thể khác PMH theo quy tắc Flash Sale. Không có cặp giá duy nhất thì để trống, không lấy số cũ. Số “Đã bán” có “k” được làm tròn nên mức tăng là một khoảng ước lượng. Chỉ so cùng ID và URL sản phẩm giữa hai tuần; SKU mới, mất số bán hoặc bộ đếm giảm không được tính là bán 0. Mức bán nhanh/chậm so với trung vị cùng phân khúc không chứng minh PMH gây ra thay đổi doanh số.</small>
+    <small>Số “Đã bán” là tổng tích lũy tại mốc quét tuần trên thẻ sản phẩm, có thể gộp biến thể; không phải doanh số riêng theo màu hay dung lượng. Giá và PMH hiện tại được ưu tiên từ lượt quét 3 giờ của trang chi tiết đúng URL SKU; hai loại dữ liệu có mốc thời gian khác nhau. Nếu chưa xác minh PMH nhưng danh mục #o=3 có một cặp giá duy nhất, chỉ hiển thị chênh giá tham khảo, không gọi đó là PMH Flash Sale. Không có cặp giá duy nhất thì để trống, không lấy số cũ. Số “Đã bán” có “k” được làm tròn nên mức tăng là một khoảng ước lượng. Chỉ so cùng ID và URL sản phẩm giữa hai tuần; SKU mới, mất số bán hoặc bộ đếm giảm không được tính là bán 0. Mức bán nhanh/chậm so với trung vị cùng phân khúc không chứng minh PMH gây ra thay đổi doanh số.</small>
   </div>
   <h3>Theo hãng</h3>
   <div class="panel tablewrap"><table id="sales-brands"></table></div>
@@ -2737,14 +2737,17 @@ function renderWeeklySales(){
     !r.rrp?"Chưa có giá":!r.sold?"Chưa công bố số bán":null);
   const active=rows.filter(r=>!statusOf(r));
   const pending=rows.filter(r=>statusOf(r));
+  const livePmhCount=active.filter(r=>livePmh(r)).length;
   const fallbackCount=active.filter(r=>r.pmh==null&&!livePmh(r)&&Number.isInteger(r.catalogPmh)).length;
   $("sales-summary").textContent=`Mốc ${snapshot.week}: ${snapshot.scannedAt.replace('T',' ')}; `+
     `${snapshot.rows.length} card; ${active.length} có giá và số bán, ${pending.length} cần theo dõi riêng, `+
     `${snapshot.rows.filter(r=>r.master).length} SKU Master List trên card và ${skuRows.filter(r=>r.master).length} SKU ở nút dung lượng; `+
-    `${fallbackCount} model thiếu PMH đã có chênh giá danh mục. `+
+    `${livePmhCount} card có PMH từ đợt 3 giờ; ${fallbackCount} card còn dùng chênh giá danh mục tham khảo. `+
     (report?`So với ${report.from.replace('T',' ')}; ${report.comparable} card so được. `:
       'Đây là mốc đầu tiên; cần mốc tuần sau mới tính được số tăng. ')+
-    (snapshot.pmhAt?`PMH đối chiếu: ${snapshot.pmhAt.replace('T',' ')}. `:'PMH chưa có lượt quét mới được xác minh. ')+
+    (overlayFresh?`PMH đúng SKU cập nhật: ${live.scanned_at.replace('T',' ')}. `:
+      snapshot.pmhAt?`PMH tại mốc tuần: ${snapshot.pmhAt.replace('T',' ')}. `:
+      'PMH hiện tại chưa có lượt quét mới được xác minh. ')+
     (ageDays>8?'Lượt quét tuần đã quá hạn; đây là dữ liệu lịch sử.':'');
   const segs=SEG_ORDER.filter(s=>active.some(r=>r.segment===s));
   const brandOrder=["Apple","Samsung","OPPO","Xiaomi","Vivo","Realme","Honor"];
