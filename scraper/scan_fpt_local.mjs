@@ -17,7 +17,8 @@ const GH = process.platform === 'win32' && existsSync('C:\\Program Files\\GitHub
   ? 'C:\\Program Files\\GitHub CLI\\gh.exe' : 'gh';
 
 function command(program, args, input) {
-  const result = spawnSync(program, args, { encoding: 'utf8', input, maxBuffer: 16 * 1024 * 1024 });
+  const result = spawnSync(program, args, { encoding: 'utf8', input, maxBuffer: 16 * 1024 * 1024,
+    windowsHide: true });
   if (result.error || result.status !== 0) {
     throw new Error(`${program} ${args.slice(0, 2).join(' ')}: ${result.error?.message || result.stderr?.trim() || result.status}`);
   }

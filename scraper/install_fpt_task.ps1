@@ -3,9 +3,11 @@
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $node = (Get-Command node -ErrorAction Stop).Source
+$wscript = Join-Path $env:WINDIR 'System32\wscript.exe'
+if (-not (Test-Path -LiteralPath $wscript)) { throw "Missing Windows Script Host: $wscript" }
 Get-Command gh -ErrorAction Stop | Out-Null
-$action = New-ScheduledTaskAction -Execute $node `
-    -Argument ('"' + (Join-Path $PSScriptRoot 'scan_fpt_local.mjs') + '" --publish') `
+$action = New-ScheduledTaskAction -Execute $wscript `
+    -Argument ('"' + (Join-Path $PSScriptRoot 'run_fpt_hidden.vbs') + '" "' + $node + '"') `
     -WorkingDirectory $repo
 $today = (Get-Date).Date
 $triggers = @(0, 3, 6, 9, 12, 15, 18, 21 | ForEach-Object {
