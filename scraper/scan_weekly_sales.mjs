@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {availability, brandName, buildReport, catalogPricePair, isoWeek, popupSkuPrices, productColor, segment, soldRange} from './weekly_sales.mjs';
+import {availability, brandName, buildReport, catalogPricePair, isoWeek, popupSkuPrices, productColor, rollingDelta, segment, soldRange} from './weekly_sales.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const api='https://api.thegioididong.com/gw/bus-tgdd-tmdt/api/Cate/GetproductCateV2';
@@ -187,11 +187,35 @@ function currentPmh(scannedAt) {
 async function main() {
   const week=isoWeek(new Date(Date.now()+7*60*60*1000));
   const old=fs.existsSync(output)?readVar('data/sales_weekly.js','SALES_WEEKLY'):{snapshots:[],reports:[]};
-  if(old.snapshots.some(s=>s.week===week)&&!process.argv.includes('--force')) {
-    console.log(`${week}: weekly snapshot already exists; no duplicate scan`);return;
-  }
+  const runWeekly=!process.argv.includes('--daily')&&
+    (!old.snapshots.some(s=>s.week===week)||process.argv.includes('--force'));
   const products=await collect();
   const scannedAt=vnNow();
+  const daily={scannedAt,date:scannedAt.slice(0,10),totalProduct:products.length,
+    rows:products.map(product=>({id:String(product.id),url:cleanUrl(product.url),
+      soldText:product.totalSold||null,sold:soldRange(product.totalSold)}))};
+  const historicDaily=Array.isArray(old.dailySnapshots)?old.dailySnapshots:
+    old.snapshots.map(s=>({scannedAt:s.scannedAt,date:s.scannedAt.slice(0,10),
+      totalProduct:s.totalProduct,rows:s.rows.map(r=>({id:r.id,url:r.url,
+        soldText:r.soldText,sold:r.sold}))}));
+  const dailySnapshots=historicDaily.filter(s=>s.date!==daily.date);
+  dailySnapshots.push(daily);
+  dailySnapshots.sort((a,b)=>a.scannedAt.localeCompare(b.scannedAt));
+  for(const row of daily.rows) {
+    row.growth7=rollingDelta(dailySnapshots,daily,row.id,row.url,7);
+    row.growth28=rollingDelta(dailySnapshots,daily,row.id,row.url,28);
+  }
+  const retainedDaily=dailySnapshots.slice(-45);
+  const save=data=>{
+    const temporary=output+'.tmp';
+    fs.writeFileSync(temporary,'/* Weekly TGDĐ category sold counts; generated, do not edit. */\nwindow.SALES_WEEKLY = '+JSON.stringify(data)+';\n');
+    fs.renameSync(temporary,output);
+  };
+  if(!runWeekly) {
+    save({...old,version:2,dailySnapshots:retainedDaily});
+    console.log(`${daily.date}: ${daily.rows.length} category cards saved; weekly snapshot ${week} unchanged`);
+    return;
+  }
   const {at:pmhAt,byUrl:pmhRows}=currentPmh(scannedAt);
   const base=readVar('data/data.js','BASE');
   const links=readVar('data/links.js','LINKS');
@@ -223,8 +247,8 @@ async function main() {
   snapshots.sort((a,b)=>a.week.localeCompare(b.week));
   const reports=[];
   for(let i=1;i<snapshots.length;i++) reports.push(buildReport(snapshots[i-1],snapshots[i]));
-  const data={version:1,snapshots,reports};
-  fs.writeFileSync(output,'/* Weekly TGDĐ category sold counts; generated, do not edit. */\nwindow.SALES_WEEKLY = '+JSON.stringify(data)+';\n');
+  const data={version:2,snapshots,reports,dailySnapshots:retainedDaily};
+  save(data);
   console.log(`${week}: ${rows.length} products, ${rows.filter(r=>r.sold).length} sold counters, `+
     `${rows.filter(r=>r.master).length} Master List matches; PMH ${pmhAt||'unavailable'}`);
 }

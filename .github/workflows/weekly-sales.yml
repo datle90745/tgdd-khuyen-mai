@@ -1,10 +1,9 @@
-name: Quét số bán TGDĐ hằng tuần
+name: Quét số bán TGDĐ hằng ngày và báo cáo tuần
 
 on:
   schedule:
-    # 09:37 giờ Việt Nam mỗi thứ Năm; thứ Sáu là lượt dự phòng nếu GitHub bỏ lịch.
-    - cron: '37 2 * * 4'
-    - cron: '37 2 * * 5'
+    # 09:37 giờ Việt Nam mỗi ngày; thứ Năm tạo báo cáo tuần, thứ Sáu dự phòng.
+    - cron: '37 2 * * *'
   workflow_dispatch:
     inputs:
       refresh_week:
@@ -32,8 +31,10 @@ jobs:
         with:
           node-version: '22'
       - name: Kiểm thử quy tắc đếm và ghép SKU
-        run: node tests/test_weekly_sales.mjs
-      - name: Quét hết các trang danh mục và tính báo cáo tuần
+        run: |
+          node tests/test_weekly_sales.mjs
+          node tests/test_daily_sales_scan.mjs
+      - name: Lưu bộ đếm danh mục mỗi ngày; thứ Năm và thứ Sáu tính báo cáo tuần
         env:
           CF_PROXY_URL: ${{ secrets.CF_PROXY_URL }}
           CF_PROXY_TOKEN: ${{ secrets.CF_PROXY_TOKEN }}
@@ -42,16 +43,19 @@ jobs:
         run: |
           if [ "$REFRESH_WEEK" = 'true' ] || [ "$SCHEDULE_CRON" = '37 2 * * 4' ]; then
             node scraper/scan_weekly_sales.mjs --force
-          else
+          elif [ "$(date -u +%u)" = '4' ] || [ "$(date -u +%u)" = '5' ]; then
             node scraper/scan_weekly_sales.mjs
+          else
+            node scraper/scan_weekly_sales.mjs --daily
           fi
+          cp data/sales_weekly.js 'promotion tgdd/data/sales_weekly.js'
       - name: Kiểm định snapshot vừa quét
         run: node tests/test_weekly_sales.mjs
-      - name: Lưu dữ liệu tuần lên trang GitHub Pages
+      - name: Lưu dữ liệu ngày và tuần lên trang GitHub Pages
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
-          git add data/sales_weekly.js
+          git add data/sales_weekly.js 'promotion tgdd/data/sales_weekly.js'
           if git diff --cached --quiet; then
             echo 'Tuần này đã có snapshot; không ghi đè bằng dữ liệu cũ.'
             exit 0

@@ -91,6 +91,33 @@ export function weeklyDelta(before, after) {
     high:Math.max(0, after.high-before.low)};
 }
 
+export function uncertainAssessment(sales) {
+  if (sales?.state !== 'comparable') return null;
+  return sales.low === 0 ? 'Chưa xác nhận tăng' : 'Có bán thêm, chưa rõ tốc độ';
+}
+
+// Use a real observation close to the requested lookback, never invent a zero
+// for a missing day, missing card, changed URL or reset counter.
+export function rollingDelta(snapshots, current, id, url, days) {
+  if (!Array.isArray(snapshots) || !current || !Number.isInteger(days) || days <= 0) return null;
+  const at=Date.parse(current.scannedAt);
+  if (!Number.isFinite(at)) return null;
+  const target=at-days*86400000;
+  const candidates=snapshots.filter(s=>{
+    const time=Date.parse(s.scannedAt);
+    return Number.isFinite(time) && time<at && Math.abs(time-target)<=36*3600000;
+  }).sort((a,b)=>Math.abs(Date.parse(a.scannedAt)-target)-Math.abs(Date.parse(b.scannedAt)-target));
+  const now=current.rows?.find(r=>r.id===id&&r.url===url);
+  if (!now?.sold) return null;
+  for (const prior of candidates) {
+    const before=prior.rows?.find(r=>r.id===id&&r.url===url);
+    if (!before?.sold) continue;
+    const delta=weeklyDelta(before.sold,now.sold);
+    return delta?.state==='comparable' ? {...delta,from:prior.scannedAt,to:current.scannedAt} : null;
+  }
+  return null;
+}
+
 export function isoWeek(date) {
   const d = new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate()));
   d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));
@@ -129,7 +156,7 @@ export function buildReport(previous, current) {
     for (const r of peers) {
       r.assessment=peers.length<5 ? 'Thiếu mẫu phân khúc' :
         r.sales.low>peerHigh ? 'Bán nhanh hơn trung vị' :
-        r.sales.high<peerLow ? 'Bán chậm hơn trung vị' : 'Chưa phân biệt được';
+        r.sales.high<peerLow ? 'Bán chậm hơn trung vị' : uncertainAssessment(r.sales);
     }
     segments.push({segment:name, comparable:peers.length,
       increaseLow:peers.reduce((s,r)=>s+r.sales.low,0),

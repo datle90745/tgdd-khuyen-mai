@@ -11,18 +11,18 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <script src="xlsx.full.min.js"></script>
 <script>if(!window.XLSX) document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>');</script>
-<script src="data/data.js?v=sync_20261223_1352"></script>
-<script src="data/scans.js?v=sync_20261223_1352"></script>
-<script src="data/latest.js?v=sync_20261223_1352"></script>
-<script src="data/links.js?v=sync_20261223_1352"></script>
-<script src="data/sales_weekly.js?v=sync_20261223_1352"></script>
-<script src="data/variant_pmh_live.js?v=sync_20261223_1352"></script>
-<script src="data/rises.js?v=sync_20261223_1352"></script>
-<script src="data/fpt.js?v=sync_20261223_1352"></script>
-<script src="data/alerts.js?v=sync_20261223_1352"></script>
-<script defer src="data/market_latest.js?v=sync_20261223_1352" onload="window.__onMarketLoaded&&window.__onMarketLoaded()"></script>
-<script defer src="data/new_launches.js?v=sync_20261223_1352" onload="window.__onNewLaunchesLoaded&&window.__onNewLaunchesLoaded()"></script>
-<script src="data/promos.js?v=sync_20261223_1352"></script>
+<script src="data/data.js?v=sync_20261223_1513"></script>
+<script src="data/scans.js?v=sync_20261223_1513"></script>
+<script src="data/latest.js?v=sync_20261223_1513"></script>
+<script src="data/links.js?v=sync_20261223_1513"></script>
+<script src="data/sales_weekly.js?v=sync_20261223_1513"></script>
+<script src="data/variant_pmh_live.js?v=sync_20261223_1513"></script>
+<script src="data/rises.js?v=sync_20261223_1513"></script>
+<script src="data/fpt.js?v=sync_20261223_1513"></script>
+<script src="data/alerts.js?v=sync_20261223_1513"></script>
+<script defer src="data/market_latest.js?v=sync_20261223_1513" onload="window.__onMarketLoaded&&window.__onMarketLoaded()"></script>
+<script defer src="data/new_launches.js?v=sync_20261223_1513" onload="window.__onNewLaunchesLoaded&&window.__onNewLaunchesLoaded()"></script>
+<script src="data/promos.js?v=sync_20261223_1513"></script>
 <style>
 :root{
   --bg:#ffffff; --panel:#ffffff; --ink:#172033; --muted:#5d6b82; --line:#d9dfe8; --soft:#f3f5f9;
@@ -386,7 +386,7 @@ pre{background:var(--soft);padding:12px;border-radius:8px;overflow:auto;margin:0
   <div class="panel" style="padding:16px;line-height:1.6">
     <b>Số “Đã bán” trên danh mục TGDĐ</b>
     <div id="sales-summary"></div>
-    <small>Số “Đã bán” là tổng tích lũy tại mốc quét tuần trên thẻ sản phẩm, có thể gộp biến thể; không phải doanh số riêng theo màu hay dung lượng. Giá và PMH hiện tại được ưu tiên từ lượt quét 3 giờ của trang chi tiết đúng URL SKU; hai loại dữ liệu có mốc thời gian khác nhau. Nếu chưa xác minh PMH nhưng danh mục #o=3 có một cặp giá duy nhất, chỉ hiển thị chênh giá tham khảo, không gọi đó là PMH Flash Sale. Không có cặp giá duy nhất thì để trống, không lấy số cũ. Số “Đã bán” có “k” được làm tròn: số tăng hiển thị là trung điểm của khoảng có thể, ký hiệu ≈ (ví dụ 1–399 → ≈200 máy), không phải số bán chính xác; di chuột để xem khoảng. Trung bình phân khúc là trung bình các số ước tính của card so được; so sánh cao/thấp cũng chỉ là ước tính. Chỉ so cùng ID và URL sản phẩm giữa hai tuần; SKU mới, mất số bán hoặc bộ đếm giảm không được tính là bán 0. So sánh với phân khúc không chứng minh PMH gây ra thay đổi số bán.</small>
+    <small>Số “Đã bán” là tổng tích lũy trên thẻ sản phẩm, có thể gộp biến thể; không phải doanh số riêng theo màu hay dung lượng. Giá và PMH hiện tại được ưu tiên từ lượt quét 3 giờ của trang chi tiết đúng URL SKU; hai loại dữ liệu có mốc thời gian khác nhau. Nếu chưa xác minh PMH nhưng danh mục #o=3 có một cặp giá duy nhất, chỉ hiển thị chênh giá tham khảo, không gọi đó là PMH Flash Sale. Không có cặp giá duy nhất thì để trống, không lấy số cũ. Số “Đã bán” có “k” được làm tròn: số tăng hiển thị là trung điểm của khoảng có thể, ký hiệu ≈ (ví dụ 1–399 → ≈200 máy), không phải số bán chính xác; di chuột để xem khoảng. Trung bình phân khúc là trung bình các số ước tính của card so được; so sánh cao/thấp cũng chỉ là ước tính. Mốc hằng ngày dùng để ước lượng tăng trong 7/28 ngày khi đủ dữ liệu; mốc tuần dùng cho Top 3 và so sánh PMH. Chỉ so cùng ID và URL sản phẩm giữa hai mốc; SKU mới, mất số bán hoặc bộ đếm giảm không được tính là bán 0. So sánh với phân khúc không chứng minh PMH gây ra thay đổi số bán.</small>
   </div>
   <h3>Theo hãng</h3>
   <div class="panel tablewrap"><table id="sales-brands"></table></div>
@@ -406,6 +406,7 @@ pre{background:var(--soft);padding:12px;border-radius:8px;overflow:auto;margin:0
     <label>Hãng <select id="sales-brand"><option value="">Tất cả</option></select></label>
     <label>Phân khúc <select id="sales-segment"><option value="">Tất cả</option></select></label>
     <label><input type="checkbox" id="sales-master"> Chỉ Master List</label>
+    <label><input type="checkbox" id="sales-uncertain"> Chỉ cần theo dõi thêm</label>
     <input class="search" id="sales-search" type="search" placeholder="Tìm model hoặc hãng" aria-label="Tìm trong số bán tuần">
   </div>
   <div class="count" id="sales-count"></div>
@@ -2721,6 +2722,13 @@ function renderWeeklySales(){
     if(url) try{coreRows.set(new URL(url).pathname.toLowerCase(),x)}catch(_){}
   }
   const currentWeek=snapshot===SALES_WEEKLY.snapshots.at(-1);
+  const dailySnapshot=currentWeek&&Array.isArray(SALES_WEEKLY.dailySnapshots)?
+    SALES_WEEKLY.dailySnapshots.at(-1):null;
+  const dailyByCard=new Map((dailySnapshot?.rows||[]).map(r=>[`${r.id}|${r.url}`,r]));
+  const dailyOf=r=>dailyByCard.get(`${r.id}|${r.url}`);
+  const assessmentOf=r=>r.assessment==='Chưa phân biệt được'?
+    (r.sales?.low===0?'Chưa xác nhận tăng':'Có bán thêm, chưa rõ tốc độ'):
+    (r.assessment||'–');
   const livePmh=r=>{
     if(!currentWeek) return null;
     const core=coreRows.get(r.url);
@@ -2741,12 +2749,22 @@ function renderWeeklySales(){
   const pending=rows.filter(r=>statusOf(r));
   const livePmhCount=active.filter(r=>livePmh(r)).length;
   const fallbackCount=active.filter(r=>r.pmh==null&&!livePmh(r)&&Number.isInteger(r.catalogPmh)).length;
+  const comparableRows=active.filter(r=>r.sales?.state==='comparable');
+  const uncertainRows=comparableRows.filter(r=>
+    ['Chưa xác nhận tăng','Có bán thêm, chưa rõ tốc độ'].includes(assessmentOf(r)));
+  const unconfirmed=uncertainRows.filter(r=>r.sales.low===0).length;
+  const knownIncrease=uncertainRows.length-unconfirmed;
   $("sales-summary").textContent=`Mốc ${snapshot.week}: ${snapshot.scannedAt.replace('T',' ')}; `+
     `${snapshot.rows.length} card; ${active.length} có giá và số bán, ${pending.length} cần theo dõi riêng, `+
     `${snapshot.rows.filter(r=>r.master).length} SKU Master List trên card và ${skuRows.filter(r=>r.master).length} SKU ở nút dung lượng; `+
     `${livePmhCount} card có PMH từ đợt 3 giờ; ${fallbackCount} card còn dùng chênh giá danh mục tham khảo. `+
-    (report?`So với ${report.from.replace('T',' ')}; ${report.comparable} card so được. `:
+    (report?`So với ${report.from.replace('T',' ')}; ${report.comparable} card so được: `+
+      `${comparableRows.filter(r=>assessmentOf(r)==='Bán nhanh hơn trung vị').length} nhanh hơn, `+
+      `${comparableRows.filter(r=>assessmentOf(r)==='Bán chậm hơn trung vị').length} chậm hơn, `+
+      `${unconfirmed} chưa xác nhận tăng, ${knownIncrease} có bán thêm nhưng chưa rõ tốc độ; `+
+      `${uncertainRows.filter(r=>r.master).length} card cần theo dõi thuộc Master List. `:
       'Đây là mốc đầu tiên; cần mốc tuần sau mới tính được số tăng. ')+
+    (dailySnapshot?`Bộ đếm ngày gần nhất: ${dailySnapshot.scannedAt.replace('T',' ')}. `:'')+
     (overlayFresh?`PMH đúng SKU cập nhật: ${live.scanned_at.replace('T',' ')}. `:
       snapshot.pmhAt?`PMH tại mốc tuần: ${snapshot.pmhAt.replace('T',' ')}. `:
       'PMH hiện tại chưa có lượt quét mới được xác minh. ')+
@@ -2785,6 +2803,25 @@ function renderWeeklySales(){
     const label=difference>0?`Cao hơn TB ≈${fmt(difference)}`:
       difference<0?`Thấp hơn TB ≈${fmt(-difference)}`:'Bằng TB (ước tính)';
     return `<span title="TB phân khúc ≈${fmt(average)} máy/card; khoảng tăng ${range(r.sales.low,r.sales.high)} máy">${label}</span>`;
+  };
+  const rollingMedian=new Map();
+  for(const days of [7,28]) for(const seg of segs){
+    const key=`growth${days}`;
+    const peers=active.map(r=>({r,g:dailyOf(r)?.[key]}))
+      .filter(x=>x.r.segment===seg&&x.g?.state==='comparable');
+    if(peers.length<5) continue;
+    const median=a=>a.sort((x,y)=>x-y)[Math.floor((a.length-1)/2)];
+    rollingMedian.set(`${days}|${seg}`,{low:median(peers.map(x=>x.g.low)),
+      high:median(peers.map(x=>x.g.high))});
+  }
+  const rollingCell=(r,days)=>{
+    const growth=dailyOf(r)?.[`growth${days}`];
+    if(growth?.state!=='comparable') return 'Chờ đủ mốc';
+    const peer=rollingMedian.get(`${days}|${r.segment}`);
+    const label=!peer?'Chưa đủ mẫu':growth.low>peer.high?'Nhanh hơn trung vị':
+      growth.high<peer.low?'Chậm hơn trung vị':
+      growth.low===0?'Chưa xác nhận tăng':'Có bán thêm, chưa rõ tốc độ';
+    return `${range(growth.low,growth.high)} · ${label}`;
   };
   const hasWeeklyGrowth=!!report&&active.some(r=>r.sales?.state==='comparable'&&r.sales.low>0);
   const topBasis=hasWeeklyGrowth?'weekly':'cumulative';
@@ -2851,6 +2888,7 @@ function renderWeeklySales(){
   const matches=r=>(!brandSelector.value||brandOf(r)===brandSelector.value)&&
     (!selector.value||r.segment===selector.value)&&
     (!$('sales-master').checked||r.master)&&
+    (!$('sales-uncertain').checked||uncertainRows.includes(r))&&
     (!query||`${salesDisplayName(r)} ${brandOf(r)} ${r.master||''}`.toLocaleLowerCase('vi-VN').includes(query));
   const salesRrp=r=>livePmh(r)?.rrp??
     (Object.hasOwn(r,'catalogBlack')?r.catalogBlack:r.black)??0;
@@ -2868,7 +2906,7 @@ function renderWeeklySales(){
   $("sales-pending-count").textContent=`${waiting.length}/${pending.length} card chưa đủ dữ liệu`;
   const brandCell=r=>`<td class="bcell sales-brand" data-b="${esc(brandOf(r))}">${esc(bdisp(brandOf(r)))}</td>`;
   const nameCell=r=>`<td class="sales-name"><a href="https://www.thegioididong.com${esc(r.url)}" target="_blank" rel="noopener">${esc(salesDisplayName(r))}</a>${r.master?`<br><small>Master: ${esc(r.master)}</small>`:''}</td>`;
-  $("sales-table").innerHTML='<thead><tr><th>Hãng</th><th>Sản phẩm trên TGDĐ</th><th>Phân khúc</th><th>Giá gạch</th><th>Giá đỏ</th><th>PMH / chênh giá danh mục</th><th>Đã bán hiện tại</th><th>Bán thêm từ mốc trước (ước tính)</th><th>So với TB phân khúc</th></tr></thead><tbody>'+
+  $("sales-table").innerHTML='<thead><tr><th>Hãng</th><th>Sản phẩm trên TGDĐ</th><th>Phân khúc</th><th>Giá gạch</th><th>Giá đỏ</th><th>PMH / chênh giá danh mục</th><th>Đã bán tại mốc tuần</th><th>Bán thêm từ mốc trước (ước tính)</th><th>So với TB phân khúc</th><th>Độ chắc chắn</th><th>Tăng 7 ngày</th><th>Tăng 28 ngày</th></tr></thead><tbody>'+
     filtered.map(r=>{const sales=r.sales;
       const change=!report?'Chờ tuần sau':sales?.state==='reset'?'Bộ đếm giảm; không so':
         sales?.state==='comparable'?estimateCell(sales.low,sales.high):'Chưa có cặp số';
@@ -2883,7 +2921,7 @@ function renderWeeklySales(){
         pmh=r.catalogPmh;pmhSource='Chênh giá danh mục tham khảo; PMH chưa xác minh';
       }
       const black=verified?.rrp??r.catalogBlack,red=verified?.red??r.catalogRed;
-      return `<tr>${brandCell(r)}${nameCell(r)}<td>${esc(r.segment||'Chưa rõ')}</td><td>${black==null?'–':fmt(black)+' đ'}</td><td>${red==null?'–':fmt(red)+' đ'}</td><td title="${esc(pmhSource)}">${pmh==null?'–':fmt(pmh)+' đ'}</td><td>${esc(r.soldText)}</td><td>${change}</td><td>${compareAverage(r)}</td></tr>`;
+      return `<tr>${brandCell(r)}${nameCell(r)}<td>${esc(r.segment||'Chưa rõ')}</td><td>${black==null?'–':fmt(black)+' đ'}</td><td>${red==null?'–':fmt(red)+' đ'}</td><td title="${esc(pmhSource)}">${pmh==null?'–':fmt(pmh)+' đ'}</td><td>${esc(r.soldText)}</td><td>${change}</td><td>${compareAverage(r)}</td><td>${esc(assessmentOf(r))}</td><td>${esc(rollingCell(r,7))}</td><td>${esc(rollingCell(r,28))}</td></tr>`;
     }).join('')+'</tbody>';
   const skuFiltered=skuRows.filter(r=>(!brandSelector.value||brandOf(r)===brandSelector.value)&&
     (!selector.value||r.segment===selector.value)&&
@@ -2907,7 +2945,7 @@ function renderWeeklySales(){
   $("sales-pending-table").innerHTML='<thead><tr><th>Hãng</th><th>Sản phẩm trên TGDĐ</th><th>Tình trạng nguồn</th></tr></thead><tbody>'+
     waiting.map(r=>`<tr>${brandCell(r)}${nameCell(r)}<td>${esc(statusOf(r))}</td></tr>`).join('')+'</tbody>';
 }
-for(const id of ['sales-week','sales-brand','sales-segment','sales-master','sales-search'])
+for(const id of ['sales-week','sales-brand','sales-segment','sales-master','sales-uncertain','sales-search'])
   document.getElementById(id)?.addEventListener(id==='sales-search'?'input':'change',renderWeeklySales);
 
 function doSwitchTab(tab){
@@ -3121,7 +3159,8 @@ async function checkPublishedScan(){
     const newMarket = market.scans?.[market.scans.length - 1] || null;
     if(JSON.stringify(latest) === JSON.stringify(LATEST) &&
        JSON.stringify(newMarket) === JSON.stringify(currentMarket)) {
-      if(sales.snapshots?.at(-1)?.scannedAt !== SALES_WEEKLY.snapshots.at(-1)?.scannedAt) {
+      if(sales.snapshots?.at(-1)?.scannedAt !== SALES_WEEKLY.snapshots.at(-1)?.scannedAt ||
+         sales.dailySnapshots?.at(-1)?.scannedAt !== SALES_WEEKLY.dailySnapshots?.at(-1)?.scannedAt) {
         SALES_WEEKLY=sales;
         if(!$("p-sales").hidden) renderWeeklySales();
       }
