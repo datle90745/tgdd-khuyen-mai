@@ -33,7 +33,15 @@ export async function checkWeeklySales(env, request = fetch, now = Date.now(), d
   let data;
   try{data=JSON.parse(source.slice(start,end+1));}catch{throw new Error('Weekly data is invalid');}
   if(!Array.isArray(data.snapshots)) throw new Error('Weekly snapshots are missing');
-  if(data.snapshots.some(s=>s.week===week && s.totalProduct>0)) return {state:'fresh',week};
+  // A test snapshot made before Thursday must not suppress the weekly scan.
+  const dueLocal=Date.UTC(vn.getUTCFullYear(),vn.getUTCMonth(),vn.getUTCDate(),9,37)+
+    (4-vn.getUTCDay())*86400000;
+  const due=dueLocal-7*3600000;
+  const current=data.snapshots.find(s=>s.week===week&&s.totalProduct>0);
+  const scannedAt=Date.parse(current?.scannedAt);
+  const refreshWeek=!!current;
+  if(Number.isFinite(scannedAt)&&scannedAt>=due&&scannedAt<=now+60000)
+    return {state:'fresh',week};
   const headers={Authorization:`Bearer ${env.GH_DISPATCH_TOKEN}`,
     Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',
     'User-Agent':'tgdd-cloud-watchdog'};
@@ -45,7 +53,8 @@ export async function checkWeeklySales(env, request = fetch, now = Date.now(), d
   if(runs.some(run=>ACTIVE.has(run.status))) return {state:'running',week};
   if(dryRun) return {state:'would_dispatch',week};
   const response=await request(`${api}/dispatches`,{method:'POST',
-    headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({ref:'main'})});
+    headers:{...headers,'Content-Type':'application/json'},
+    body:JSON.stringify({ref:'main',inputs:refreshWeek?{refresh_week:'true'}:{}})});
   if(response.status!==204) throw new Error(`Weekly dispatch HTTP ${response.status}`);
   return {state:'dispatched',week};
 }

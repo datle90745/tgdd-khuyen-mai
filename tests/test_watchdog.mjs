@@ -53,13 +53,13 @@ await assert.rejects(checkScanner(env, t.request, now), /GitHub dispatch HTTP 40
 console.log('CLOUD_WATCHDOG_PASS');
 
 const weeklyNow=Date.parse('2026-12-24T03:00:00Z'); // Thursday 10:00 VN
-const weeklySource=week=>`window.SALES_WEEKLY = ${JSON.stringify({snapshots:[
-  {week,totalProduct:168}]})};`;
-function weeklyMock(week,runs=[]) {
+const weeklySource=(week,scannedAt)=>`window.SALES_WEEKLY = ${JSON.stringify({snapshots:[
+  {week,totalProduct:168,scannedAt}]})};`;
+function weeklyMock(week,runs=[],scannedAt='2026-12-24T02:40:00Z') {
   const calls=[];
   const request=async(url,options={})=>{
-    calls.push({url:String(url),method:options.method||'GET'});
-    if(String(url).includes('raw.githubusercontent.com')) return new Response(weeklySource(week));
+    calls.push({url:String(url),method:options.method||'GET',body:options.body});
+    if(String(url).includes('raw.githubusercontent.com')) return new Response(weeklySource(week,scannedAt));
     if(String(url).endsWith('/dispatches')) return new Response(null,{status:204});
     return Response.json({workflow_runs:runs});
   };
@@ -68,6 +68,11 @@ function weeklyMock(week,runs=[]) {
 let w=weeklyMock('2026-W52');
 assert.deepEqual(await checkWeeklySales(env,w.request,weeklyNow),{state:'fresh',week:'2026-W52'});
 assert.equal(w.calls.length,1);
+w=weeklyMock('2026-W52',[],'2026-12-23T04:14:00Z');
+assert.equal((await checkWeeklySales(env,w.request,weeklyNow,true)).state,'would_dispatch');
+w=weeklyMock('2026-W52',[],'2026-12-23T04:14:00Z');
+assert.equal((await checkWeeklySales(env,w.request,weeklyNow)).state,'dispatched');
+assert.deepEqual(JSON.parse(w.calls.at(-1).body).inputs,{refresh_week:'true'});
 w=weeklyMock('2026-W51');
 assert.equal((await checkWeeklySales(env,w.request,weeklyNow,true)).state,'would_dispatch');
 assert.equal(w.calls.length,2);
@@ -76,6 +81,7 @@ assert.equal((await checkWeeklySales(env,w.request,weeklyNow)).state,'running');
 w=weeklyMock('2026-W51');
 assert.equal((await checkWeeklySales(env,w.request,weeklyNow)).state,'dispatched');
 assert.equal(w.calls.at(-1).method,'POST');
+assert.deepEqual(JSON.parse(w.calls.at(-1).body).inputs,{});
 w=weeklyMock('2026-W51');
 assert.equal((await checkWeeklySales(env,w.request,Date.parse('2026-12-24T01:00:00Z'))).state,'not_due');
 assert.equal(w.calls.length,0);

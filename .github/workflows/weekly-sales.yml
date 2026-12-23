@@ -38,8 +38,9 @@ jobs:
           CF_PROXY_URL: ${{ secrets.CF_PROXY_URL }}
           CF_PROXY_TOKEN: ${{ secrets.CF_PROXY_TOKEN }}
           REFRESH_WEEK: ${{ inputs.refresh_week }}
+          SCHEDULE_CRON: ${{ github.event.schedule }}
         run: |
-          if [ "$REFRESH_WEEK" = 'true' ]; then
+          if [ "$REFRESH_WEEK" = 'true' ] || [ "$SCHEDULE_CRON" = '37 2 * * 4' ]; then
             node scraper/scan_weekly_sales.mjs --force
           else
             node scraper/scan_weekly_sales.mjs
