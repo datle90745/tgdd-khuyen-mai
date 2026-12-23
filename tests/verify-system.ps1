@@ -999,6 +999,27 @@ try {
   };
   document.body.setAttribute('data-sort-check',
     check('sales-table') && check('sales-sku-table') ? 'PASS' : 'FAIL');
+  const estimateCells=[...document.querySelectorAll('#sales-table tbody tr td:nth-child(8) span[title^="Khoảng có thể:"]')];
+  const estimatesCorrect=estimateCells.length>0&&estimateCells.every(cell=>{
+    const m=cell.title.match(/([\d.]+)(?:–([\d.]+))? máy$/);
+    if(!m) return false;
+    const low=Number(m[1].replaceAll('.',''));
+    const high=Number((m[2]||m[1]).replaceAll('.',''));
+    return cell.textContent.trim()===(low===high?'':'≈')+fmt(Math.round((low+high)/2));
+  });
+  const report=SALES_WEEKLY.reports.at(-1);
+  const averagesCorrect=!!report&&[...document.querySelectorAll('#sales-segments tbody tr')].every(tr=>{
+    const cells=tr.querySelectorAll('td'),seg=cells[0].textContent.trim();
+    const peers=report.rows.filter(r=>r.segment===seg&&r.sales?.state==='comparable');
+    if(!peers.length) return cells[4].textContent.trim()==='–';
+    const mean=Math.round(peers.reduce((sum,r)=>sum+Math.round((r.sales.low+r.sales.high)/2),0)/peers.length);
+    return cells[4].textContent.trim()==='≈'+fmt(mean);
+  });
+  const topRows=[...document.querySelectorAll('#sales-top-overall tbody tr')];
+  const topValues=topRows.map(tr=>Number(tr.cells[4].textContent.replace(/\D/g,'')));
+  const topCorrect=topRows.length===3&&topValues.every((v,i)=>v>0&&(i===0||v<=topValues[i-1]));
+  document.body.setAttribute('data-sales-metrics-check',
+    estimatesCorrect&&averagesCorrect&&topCorrect?'PASS':'FAIL');
 } catch (_) { document.body.setAttribute('data-sort-check', 'ERROR'); }
 </script>
 '@
@@ -1009,6 +1030,7 @@ try {
         cmd /c "`"$chromePath`" --headless=old --dump-dom `"$sortUrl`" 2>nul > `"$sortProbeOut`""
         $sortDom = if (Test-Path $sortProbeOut) { Get-Content $sortProbeOut -Raw -Encoding UTF8 } else { "" }
         $sortPass = $sortDom -match 'data-sort-check="PASS"'
+        $salesMetricsPass = $sortDom -match 'data-sales-metrics-check="PASS"'
         $historyPass = $sortDom -match 'data-history-check="PASS"'
     } finally {
         Remove-Item -LiteralPath $sortProbeFile, $sortProbeOut -Force -ErrorAction SilentlyContinue
@@ -1016,6 +1038,9 @@ try {
     Assert-Check "DOM E2E: bang so ban xep hang theo hang, phan khuc giam dan, gia giam dan" {
         $sortPass
     } "Bang card, SKU hoac may cho du lieu sap xep sai"
+    Assert-Check "DOM E2E: so tang uoc tinh, trung binh phan khuc va Top 3 khop du lieu" {
+        $salesMetricsPass
+    } "So tang, trung binh hoac Top 3 hien thi sai"
     Assert-Check "DOM E2E: PMH hom nay trong lich su khop moi SKU active da xac minh" {
         $historyPass
     } "Lich su khong hien PMH moi nhat cua SKU active"
