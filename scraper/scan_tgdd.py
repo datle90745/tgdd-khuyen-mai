@@ -1721,6 +1721,12 @@ def write_promos_js(rows):
         elif subs:
             promos[m]["subs"] = subs
             promos[m]["name"] = m
+        elif r.get("status") != "active" or (r.get("choice") or 0) == 0:
+            # Máy đã ngừng KD / hết hạn 'Chọn 1 trong' thì gỡ dòng 'Giảm giá X₫' cũ khỏi tooltip quà tặng
+            promos[m]["subs"] = [
+                s for s in (promos[m].get("subs") or [])
+                if not re.match(r"^Giảm giá\s*[\d.,]+", s, re.I)
+            ]
 
     # Kế thừa quà tặng giữa các phiên bản bộ nhớ RAM/ROM cùng dòng máy (chỉ kế thừa khi có dấu cách
     # rồi đến cấu hình RAM/ROM đúng tên mẫu, tuyệt đối không để 'Reno16 Pro' đè sang 'Reno16 5G' hay 'Reno16F',
