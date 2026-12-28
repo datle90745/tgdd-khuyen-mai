@@ -21,6 +21,12 @@
       "since": "2026-11-09",
       "rrp": 49990000,
       "reason": "Bang tracking T11 cua nguoi dung ghi PMH = 0 o ca cot 02-Nov va 07-Nov. Gia tri 4.000.000 cua dot 08-Nov moi la ngoai le. Da doi soat voi bang cua nguoi dung ngay 09-11-2026."
+    },
+    {
+      "model": "Reno16 5G 8GB/256GB",
+      "since": "2026-12-01",
+      "rrp": 18990000,
+      "reason": "Doi soat live PDP https://www.thegioididong.com/dtdd/oppo-reno16-5g-8gb-256gb, API GetproductCateV2 + GetPopup (modelCode=203029: rrp=18.990.000, red=18.990.000) va anh chup nguoi dung ngay 28-12-2026: may khong co khuyen mai giam gia truc tiep hay muc 'Chon 1 trong' (PMH = 0). Con so 1.900.000 truoc do la loi regex an nham cau van mo ta SEO da het han 'Den het ngay 30/11/2026, khi mua may ban duoc chon 1 trong cac qua nhu giam gia 1.900.000d'."
     }
   ]
 }

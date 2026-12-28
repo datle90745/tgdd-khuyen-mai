@@ -1,6 +1,6 @@
 {
  "date": "28-Dec",
- "scanned_at": "2026-12-28T12:07:14+07:00",
+ "scanned_at": "2026-12-28T13:09:42+07:00",
  "rows": [
   {
    "model": "iPhone 17 Pro Max 512GB",
@@ -225,10 +225,10 @@
    "status": "active",
    "rrp": 18990000,
    "red": 18490000,
-   "pmh": 1900000,
+   "pmh": 0,
    "online": 500000,
-   "total_online": 2400000,
-   "choice": 1900000,
+   "total_online": 500000,
+   "choice": 0,
    "kind": "moi-banner",
    "rule": "flash_chon1",
    "banner": true,
@@ -239,7 +239,18 @@
     "orange",
     "keyword"
    ],
-   "subs": []
+   "subs": [],
+   "dtdd_verification": {
+    "source": "dtdd_full_catalog_popup",
+    "slug": "oppo-reno16-5g-8gb-256gb",
+    "model_code": "203029",
+    "page_index": 3,
+    "pages_scanned": 9,
+    "catalog_total": 177,
+    "checked_at": "2026-12-28T13:09:42+07:00",
+    "rrp": 18990000,
+    "red": 18490000
+   }
   },
   {
    "model": "Reno16F 5G 8GB/256GB",

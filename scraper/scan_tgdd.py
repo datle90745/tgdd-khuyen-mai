@@ -974,38 +974,68 @@ def enforce_domain_invariants(row):
     return row
 
 def extract_choice(soup, text=""):
-    """Bóc tách khoản giảm giá từ mục 'Chọn 1 trong các quà' (nếu có)."""
+    """Bóc tách khoản giảm giá từ mục 'Chọn 1 trong các quà' đang áp dụng thật trên PDP.
+
+    Tuyệt đối KHÔNG dùng regex quét mù toàn văn HTML/text, vì bài viết mô tả SEO hoặc FAQ dưới chân
+    trang thường chứa câu văn xuôi lịch sử đã hết hạn kiểu:
+      'Đến hết ngày 30/11/2026, khi mua máy bạn được chọn 1 trong các quà như giảm giá 1.900.000đ...'
+    Chỉ đọc từ:
+      1. Cấu trúc dữ liệu khuyến mãi `giftPromotions` (`title`: 'Chọn 1 trong...' -> `lstGift`),
+      2. Khối DOM hộp khuyến mãi thật có nhãn đầu dòng 'Chọn 1 trong' (ngoài `<article>/<p>/<figure>`),
+      3. Nút chọn `label.label-radio` của bố cục cũ.
+    """
     raw_html = str(soup)
-    choice = 0
-    # 1. Tìm trong HTML chuỗi 'Chọn 1 trong' (hỗ trợ cả Unicode escape \u1ECDn và Giảm giá)
-    m_choice = re.search(
-        r"(?:Chọn 1 trong|Ch\\u1ECDn 1 trong)[\s\S]{0,1500}?(?:Giảm giá|Gi\\u1EA3m gi\\u00E1)\s*([\d.,]+)",
+    # 1. Tìm trong JSON giftPromotions chính thức của TGDĐ (title "Chọn 1 trong..." đi kèm lstGift)
+    for m_gp in re.finditer(
+        r'title[\\"]*:\s*\\*"(?:Chọn 1 trong|Ch\\u1ECDn 1 trong)[^"\\]*\\*"[\s\S]{0,1200}?lstGift[\\"]*:\s*\[([\s\S]*?)\]',
         raw_html,
         re.I,
-    )
-    if m_choice:
-        cval = money(m_choice.group(1))
-        if 50_000 <= cval <= 20_000_000:
-            choice = cval
-    # 2. Tìm trong cấu trúc JSON lstGift của TGDĐ
-    if choice == 0:
+    ):
         m_gift = re.search(
-            r'lstGift[\\"]*:\s*\[[\s\S]*?name[\\"]*:\s*\\*"(?:Giảm giá|Gi\\u1EA3m gi\\u00E1)\s*([\d.,]+)',
-            raw_html,
+            r'name[\\"]*:\s*\\*"(?:Giảm giá|Gi\\u1EA3m gi\\u00E1)\s*([\d.,]+)',
+            m_gp.group(1),
             re.I,
         )
         if m_gift:
             cval = money(m_gift.group(1))
             if 50_000 <= cval <= 20_000_000:
-                choice = cval
-    # 3. Fallback tìm trong text thuần
-    if choice == 0 and text:
-        match = BASE_RE.search(text)
-        if match:
-            cval = money(match.group(1))
+                return cval
+
+    # 2. Tìm trong DOM hộp khuyến mãi thật: thẻ tiêu đề có text trực tiếp mở đầu bằng 'Chọn 1 trong'
+    #    và KHÔNG nằm trong bài viết mô tả (<article>, <p>, <figure>, <table>).
+    for node in soup.find_all(["div", "span", "strong", "b"]):
+        direct_txt = "".join(t for t in node.find_all(string=True, recursive=False)).strip()
+        if not direct_txt or not re.match(r"^Chọn 1 trong\b", direct_txt, re.I):
+            continue
+        if any(
+            getattr(anc, "name", None) in ("article", "p", "figure", "table")
+            for anc in node.parents
+        ):
+            continue
+        container = node.parent
+        if container is None:
+            continue
+        c_text = container.get_text(" ", strip=True)
+        m_choice = re.search(
+            r"Chọn 1 trong[\s\S]{0,400}?Giảm giá\s*([\d.,]+)\s*[₫đd]?",
+            c_text,
+            re.I,
+        )
+        if m_choice:
+            cval = money(m_choice.group(1))
             if 50_000 <= cval <= 20_000_000:
-                choice = cval
-    return choice
+                return cval
+
+    # 3. Bố cục cũ (.box_main): radio khuyến mãi 'Giảm giá X'
+    for lbl in soup.select("label.label-radio"):
+        lt = lbl.get_text(" ", strip=True)
+        m_lbl = re.match(r"^Giảm giá\s*([\d.,]+)", lt, re.I)
+        if m_lbl:
+            cval = money(m_lbl.group(1))
+            if 50_000 <= cval <= 20_000_000:
+                return cval
+
+    return 0
 
 
 CATALOG_API = ("https://api.thegioididong.com/gw/bus-tgdd-tmdt/api/Product/GetPopup"
@@ -1692,13 +1722,20 @@ def write_promos_js(rows):
             promos[m]["subs"] = subs
             promos[m]["name"] = m
 
-    # Kế thừa quà tặng giữa các phiên bản bộ nhớ RAM/ROM cùng dòng máy
+    # Kế thừa quà tặng giữa các phiên bản bộ nhớ RAM/ROM cùng dòng máy (chỉ kế thừa khi có dấu cách
+    # rồi đến cấu hình RAM/ROM đúng tên mẫu, tuyệt đối không để 'Reno16 Pro' đè sang 'Reno16 5G' hay 'Reno16F',
+    # và không bao giờ kế thừa dòng 'Giảm giá X₫' của biến thể khác).
+    def _family_stem(model_name):
+        return re.sub(r"\s+(?:5G\s+|4G\s+)?\d+\s*(?:GB|G)?\s*[+/]\s*\d+\s*(?:GB|G|TB)?.*$", "", model_name, flags=re.I).strip()
+
     for m, p in promos.items():
         if not p.get("subs"):
-            base_name = re.sub(r"\s+\d+GB(?:/\d+GB)?.*$", "", m)
+            stem = _family_stem(m)
             for other_m, other_p in promos.items():
-                if other_m != m and other_m.startswith(base_name) and other_p.get("subs"):
-                    p["subs"] = list(other_p["subs"])
+                if other_m != m and _family_stem(other_m) == stem and other_p.get("subs"):
+                    inherited = [s for s in other_p["subs"] if not re.match(r"^Giảm giá\s", s, re.I)]
+                    if inherited:
+                        p["subs"] = inherited
                     break
 
     _now_pr = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh"))

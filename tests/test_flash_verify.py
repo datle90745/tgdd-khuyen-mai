@@ -482,6 +482,32 @@ class FlashVerifyTests(unittest.TestCase):
             "HONOR X6E 4GB/256GB",
         )
 
+    def test_extract_choice_ignores_seo_article_expired_prose_and_reads_real_promo_box(self):
+        from bs4 import BeautifulSoup
+        seo_only_html = (
+            '<html><head><link rel="canonical" href="https://www.thegioididong.com/dtdd/oppo-reno16-5g-8gb-256gb"></head>'
+            '<body><main><span class="text-24 font-700 text-red-5">18.990.000₫</span>'
+            '<article><p>Đến hết ngày 30/11/2026, khi mua máy bạn được chọn 1 trong các quà như giảm giá 1.900.000đ '
+            'hoặc phiếu mua hàng 2.300.000đ dùng cho smartphone.</p></article></main></body></html>'
+        )
+        soup_seo = BeautifulSoup(seo_only_html, "html.parser")
+        self.assertEqual(scan_tgdd.extract_choice(soup_seo, soup_seo.get_text(" ", strip=True)), 0)
+        parsed_seo = scan_tgdd.parse_page(seo_only_html, expected_slug="oppo-reno16-5g-8gb-256gb")
+        self.assertEqual((parsed_seo["rrp"], parsed_seo["red"], parsed_seo["choice"], parsed_seo["pmh"]),
+                         (18990000, 18990000, 0, 0))
+
+        active_box_html = (
+            '<html><head><link rel="canonical" href="https://www.thegioididong.com/dtdd/oppo-reno16-pro"></head>'
+            '<body><main><span class="text-24 font-700 text-red-5">23.390.000₫</span><del>25.990.000₫</del>'
+            '<div class="rounded-12px border"><div>Chọn 1 trong các quà:</div>'
+            '<div><label>Giảm giá 2.600.000₫</label></div></div>'
+            '<script>self.__next_f.push([1,"{\\"giftPromotions\\":[{\\"title\\":\\"Chọn 1 trong các quà:\\",'
+            '\\"lstGift\\":[{\\"name\\":\\"Giảm giá 2.600.000₫\\",\\"discountValue\\":2600000}]}]}"])</script>'
+            '</main></body></html>'
+        )
+        soup_active = BeautifulSoup(active_box_html, "html.parser")
+        self.assertEqual(scan_tgdd.extract_choice(soup_active, soup_active.get_text(" ", strip=True)), 2600000)
+
 
 if __name__ == "__main__":
     unittest.main()
