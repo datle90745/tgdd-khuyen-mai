@@ -14,7 +14,7 @@ if (Test-Path $xlsxPath) {
     $index = [regex]::Replace($index, $xlsxPattern, "<script src=`"data:text/javascript;base64,$b64`"></script>")
 }
 
-$dataFiles = @('data.js', 'scans.js', 'latest.js', 'links.js', 'rises.js', 'fpt.js', 'alerts.js', 'market.js', 'market_latest.js', 'promos.js', 'new_launches.js')
+$dataFiles = @('data.js', 'scans.js', 'latest.js', 'links.js', 'rises.js', 'fpt.js', 'alerts.js', 'market.js', 'market_latest.js', 'promos.js', 'new_launches.js', 'sales_weekly.js', 'variant_pmh_live.js')
 foreach ($f in $dataFiles) {
     $p = Join-Path $root ("data\" + $f)
     if (Test-Path $p) {

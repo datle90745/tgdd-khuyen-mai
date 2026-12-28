@@ -122,12 +122,28 @@ def is_sibling_collision(model, new_rrp, base_rrp_map):
 
 
 def load_base_rrp_map():
-    """Load baseline RRP map for all SKUs from data/data.js and data/scans.js."""
+    """Load baseline RRP map for all SKUs from data/data.js and data/scans.js.
+
+    For SKUs outside data/data.js (e.g. crawl-only SKUs retained in products.csv),
+    tracks the highest historical RRP observed in scans.js across earlier scan dates
+    so a temporary clearance dip followed by a return to normal RRP is not reported
+    as a brand-new price hike.
+    """
+    exclude_day = _ACTIVE_EXCLUDE_DAY
     rrp_map = {}
     base = _base_text()
     if base:
         for m in re.finditer(r'"model":\s*"([^"]+)",\s*"rrp":\s*(\d+)', base):
             rrp_map[m.group(1)] = int(m.group(2))
+    base_models = set(rrp_map.keys())
+    exclude_label = None
+    if exclude_day and len(exclude_day) >= 10:
+        try:
+            mm = int(exclude_day[5:7])
+            dd = int(exclude_day[8:10])
+            exclude_label = f"{dd:02d}-{MONTH_ABBR[mm - 1]}"
+        except Exception:
+            exclude_label = None
     scans_file = DATA_DIR / "scans.js"
     if scans_file.exists():
         try:
@@ -136,14 +152,22 @@ def load_base_rrp_map():
             if m_scans:
                 scans = json.loads(m_scans.group(1))
                 for s in scans:
+                    s_day = (s.get("scanned_at") or "")[:10]
+                    if exclude_day and (s_day >= exclude_day or (exclude_label and s.get("date") == exclude_label)):
+                        continue
                     for r in s.get("rows", []):
                         mdl = r.get("model")
                         rrp = r.get("rrp")
-                        if mdl and rrp and mdl not in rrp_map:
-                            rrp_map[mdl] = int(rrp)
+                        if mdl and rrp and mdl not in base_models:
+                            val = int(rrp)
+                            if val > rrp_map.get(mdl, 0):
+                                rrp_map[mdl] = val
         except Exception:
             pass
     return rrp_map
+
+
+_ACTIVE_EXCLUDE_DAY = None
 
 def load_market_max_rrp_map(exclude_day=None):
     """Đọc mức giá niêm yết cao nhất lịch sử trong data/market.js trước ngày exclude_day.
@@ -215,7 +239,12 @@ def filter_unregistered_rises(items, exclude_day=None):
     base_entries = []
     for row in re.findall(r'\["T\d+","([^"]+)","([^"]+)",(\d+),(\d+),', base):
         base_entries.append((row[0].upper(), _norm_tokens(row[1]), int(row[2]), int(row[3])))
-    base_rrp_map = load_base_rrp_map()
+    global _ACTIVE_EXCLUDE_DAY
+    _ACTIVE_EXCLUDE_DAY = exclude_day
+    try:
+        base_rrp_map = load_base_rrp_map()
+    finally:
+        _ACTIVE_EXCLUDE_DAY = None
     market_max_map = load_market_max_rrp_map(exclude_day=exclude_day)
     rises_entries = [
         (r[1].upper(), _norm_tokens(r[2]), int(r[3]), int(r[4]), r[7] if len(r) > 7 else "")

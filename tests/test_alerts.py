@@ -106,6 +106,30 @@ class PriceRiseDetectionTests(unittest.TestCase):
             },
         )
 
+    def test_crawl_only_sku_recovery_to_historical_max_rrp_is_not_reported_as_new_rise(self):
+        # Xiaomi 17 Ultra 5G 16GB/512GB was removed from Master List (data.js), had RRP 39.99M -> 47.99M in Nov,
+        # dipped to 33.69M during clearance, and returned to 47.99M on 2026-12-28.
+        fake_scans_js = 'window.SCANS = ' + json.dumps([
+            {"date": "19-Oct", "scanned_at": "2026-10-19 20:00", "rows": [{"model": "Xiaomi 17 Ultra 5G 16GB/512GB", "rrp": 39990000}]},
+            {"date": "20-Nov", "scanned_at": "2026-11-20 20:00", "rows": [{"model": "Xiaomi 17 Ultra 5G 16GB/512GB", "rrp": 47990000}]},
+            {"date": "25-Dec", "scanned_at": "2026-12-25 23:12", "rows": [{"model": "Xiaomi 17 Ultra 5G 16GB/512GB", "rrp": 32730000}]},
+            {"date": "28-Dec", "scanned_at": "2026-12-28 09:52", "rows": [{"model": "Xiaomi 17 Ultra 5G 16GB/512GB", "rrp": 47990000}]},
+        ]) + ';'
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            (tmp_dir / "scans.js").write_text(fake_scans_js, encoding="utf-8")
+            (tmp_dir / "data.js").write_text('window.BASE = {"rows": []};', encoding="utf-8")
+            with (patch.object(alerts, "DATA_DIR", tmp_dir),
+                  patch.object(alerts, "BASE_JS", tmp_dir / "data.js"),
+                  patch.object(alerts, "load_rises", return_value=[
+                      ["T11", "XIAOMI", "Xiaomi 17 Ultra 5G 16GB/512GB", 39990000, 47990000, "2026-11-17", 20.0, "TGDĐ"]
+                  ])):
+                cleaned = alerts.filter_unregistered_rises(
+                    [{"r": "TGDĐ", "n": "Xiaomi 17 Ultra 5G 16GB/512GB", "old": 33690000, "new": 47990000}],
+                    exclude_day="2026-12-28",
+                )
+        self.assertEqual(cleaned, [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -19,8 +19,8 @@
     "Rang buoc that giua hai danh sach: products.csv phai PHU HET data.js (moi model duoc bao cao",
     "thi phai duoc cao), chu KHONG phai bang nhau."
   ],
-  "crawlSkuCount": 140,
-  "masterListCount": 98,
+  "crawlSkuCount": 143,
+  "masterListCount": 99,
   "minActivePct": 90,
   "timezone": "Asia/Ho_Chi_Minh",
   "allowedRules": [
