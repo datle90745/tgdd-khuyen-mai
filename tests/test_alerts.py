@@ -10,9 +10,22 @@ sys.path.insert(0, str(ROOT / "scraper"))
 
 import alerts
 import scan_market
+import scan_tgdd
 
 
 class PriceRiseDetectionTests(unittest.TestCase):
+    def test_master_c85_fallback_red_is_not_historical_black_price(self):
+        url = "https://www.thegioididong.com/dtdd/realme-c85-pro"
+        old = {"model": "C85 Pro 8GB/256GB", "url": url, "status": "active",
+               "rrp": 7_230_000, "red": 7_230_000}
+        new = {"model": old["model"], "url": url, "status": "active",
+               "rrp": 7_840_000, "red": 6_680_000}
+        self.assertFalse(scan_tgdd.black_price_rise(old, new))
+        old["red"] = 6_530_000
+        self.assertTrue(scan_tgdd.black_price_rise(old, new))
+        new["url"] += "-other-sku"
+        self.assertFalse(scan_tgdd.black_price_rise(old, new))
+
     def test_windows_fpt_row_without_black_proof_does_not_break_market_snapshot(self):
         imported = {"r": "FPT Shop", "n": "A18", "u": "https://fptshop.com.vn/a18?sku=1",
                     "p": 6_490_000, "o": 7_190_000}
