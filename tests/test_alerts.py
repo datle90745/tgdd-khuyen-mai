@@ -13,6 +13,13 @@ import scan_market
 
 
 class PriceRiseDetectionTests(unittest.TestCase):
+    def test_windows_fpt_row_without_black_proof_does_not_break_market_snapshot(self):
+        imported = {"r": "FPT Shop", "n": "A18", "u": "https://fptshop.com.vn/a18?sku=1",
+                    "p": 6_490_000, "o": 7_190_000}
+        saved = scan_market.market_last_snapshot("2027-01-01", "10:00", [imported])
+        self.assertEqual(saved["black_verified"],
+                         {"FPT Shop|https://fptshop.com.vn/a18?sku=1|A18": False})
+
     def test_market_rerun_discards_unverified_legacy_tgdd_alert(self):
         with tempfile.TemporaryDirectory() as tmp:
             alerts_js = Path(tmp) / "alerts.js"

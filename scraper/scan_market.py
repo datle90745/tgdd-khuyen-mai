@@ -752,6 +752,14 @@ def market_rise_candidates(rows, previous, focus_prices, catalog_prices):
     return rises
 
 
+def market_last_snapshot(day, at, rows):
+    """Dữ liệu FPT nhập từ Windows có thể chưa có cờ bằng chứng giá đen."""
+    key = lambda r: r["r"] + "|" + r["u"] + "|" + r["n"]
+    return {"day": day, "at": at,
+            "prices": {key(r): r["o"] for r in rows},
+            "black_verified": {key(r): bool(r.get("black_verified")) for r in rows}}
+
+
 def main():
     now = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh"))
     rows, report = [], {}
@@ -785,9 +793,7 @@ def main():
     catalog_prices = catalog_black_prices() if market_tgdd else {}
     ups = market_rise_candidates(rows, previous, focus_prices, catalog_prices)
     alerts.record("market", today, at, ups)
-    LAST_JSON.write_text(json.dumps({"day": today, "at": at,
-                                     "prices": {r["r"] + "|" + r["u"] + "|" + r["n"]: r["o"] for r in rows},
-                                     "black_verified": {r["r"] + "|" + r["u"] + "|" + r["n"]: r["black_verified"] for r in rows}},
+    LAST_JSON.write_text(json.dumps(market_last_snapshot(today, at, rows),
                                     ensure_ascii=False), encoding="utf-8")
     print(f"Giá gốc tăng (toàn thị trường): {len(ups)}"
           + ("; " + "; ".join(f"{u['r']} {u['n']} {u['old']:,}→{u['new']:,}" for u in ups[:10]) if ups else ""),
