@@ -29,6 +29,11 @@ jobs:
       - name: Phien ban Python
         run: python -VV
 
+      - name: Kiểm thử chống báo tăng giá đen ảo
+        run: |
+          pip install --quiet requests beautifulsoup4
+          python -m unittest discover -s tests -p 'test_alerts.py'
+
       # compileall / ast.parse CHI bat loi cu phap. Chung KHONG bat duoc loi ten:
       # ngay 09-11-2026 suyt day len mot doan dung bien `slug` o nhanh tren trong khi `slug`
       # chi duoc gan o nhanh duoi cung ham - Python coi do la bien cuc bo nen se nem

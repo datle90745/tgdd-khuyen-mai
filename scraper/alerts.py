@@ -341,7 +341,8 @@ def record_rises(day, items):
             continue
         seen.add(key)
         rises.append([month, brand, model, old, new, day,
-                      round((new - old) / old * 100, 1), it.get("r") or ""])
+                      round((new - old) / old * 100, 1), it.get("r") or "",
+                      {"evidence": it.get("evidence"), "url": it.get("u")}])
         added += 1
     rises.sort(key=lambda r: r[5])
     RISES_JS.parent.mkdir(parents=True, exist_ok=True)
@@ -366,6 +367,7 @@ def record(source, day, at, items):
         it for e in existing
         if e.get("source") == source and e.get("day") == day
         for it in (e.get("items") or [])
+        if not (source == "market" and it.get("r") == "TGDĐ" and not it.get("evidence"))
     ]
     merged = []
     seen_keys = set()

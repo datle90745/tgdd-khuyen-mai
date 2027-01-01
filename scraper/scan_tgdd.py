@@ -1963,12 +1963,15 @@ def main():
     # (sau verify_flash_rows / recover_unverified / blank_flat / cach_ly) để tránh ghi nhận giá ảo từ lượt 1.
     ups = []
     if previous:
-        old = {r["model"]: r.get("rrp") for r in previous_rows}
+        old = {r["model"]: r for r in previous_rows if r.get("status") == "active"}
         base_rrp_map = alerts.load_base_rrp_map()
         for r in rows:
             if r.get("status") != "active":
                 continue
-            before, after = old.get(r["model"]), r.get("rrp")
+            prior = old.get(r["model"])
+            if not prior or prior.get("url") != r.get("url"):
+                continue
+            before, after = prior.get("rrp"), r.get("rrp")
             if before and after and after > before:
                 base_rrp = base_rrp_map.get(r["model"])
                 # Nếu giá sau <= RRP chuẩn trong catalogue data.js, đó là phục hồi sau lỗi quét cũ, không phải tăng giá
@@ -1979,7 +1982,8 @@ def main():
                 if alerts.is_sibling_collision(r["model"], after, base_rrp_map):
                     print(f"Bo qua tang gia ao do trung bien the cung dong: {r['model']} ({after})", flush=True)
                     continue
-                ups.append({"r": "TGDĐ", "n": r["model"], "old": before, "new": after})
+                ups.append({"r": "TGDĐ", "n": r["model"], "old": before, "new": after,
+                            "u": r["url"], "evidence": "pdp-exact-url-both-scans"})
     alerts.record("tgdd-86", today, now.strftime("%H:%M"), ups)
     print(f"Giá đen tăng (86 SKU): {len(ups)}"
           + ("; " + "; ".join(f"{u['n']} {u['old']:,}→{u['new']:,}" for u in ups[:10]) if ups else ""),

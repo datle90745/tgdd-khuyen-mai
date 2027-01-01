@@ -1,5 +1,12 @@
 # CONSTRAINTS: Ràng Buộc Kỹ Thuật & Nghiệp Vụ Dự Án TGDD-KHUYEN-MAI
 
+## Đối chiếu tăng giá đen
+
+- Chỉ kết luận tăng giá đen khi cả giá trước và giá sau là giá niêm yết/gạch được nguồn công bố rõ ràng, cùng kênh và cùng URL SKU. Giá bán đỏ dùng thay khi thiếu giá gạch chỉ phục vụ hiển thị, không được làm mốc phát hiện tăng giá.
+- Với TGDĐ, cảnh báo của danh mục toàn thị trường phải khớp giá đen của đúng URL trong danh mục Hà Nội ở cùng lượt quét. SKU Master List dùng lượt quét trang chi tiết riêng; không đếm lặp từ danh mục thị trường. Không đối chứng được thì để chưa xác minh, không khẳng định tăng.
+- Lần đổi giá lịch sử và giá đen của lượt quét gần nhất là hai số khác nhau. Bảng lịch sử phải ghi rõ mốc và kênh; không được gọi giá sau lần đổi cuối là “giá hiện tại”.
+- Những biến động ngày 01-01-2027 gần tỷ lệ 110/108 được đặt riêng là “trùng tỷ lệ chuyển VAT”, không tự quy kết nguyên nhân cho từng SKU và không trộn vào thống kê tăng giá riêng của model. Dữ liệu lịch sử vẫn được giữ để tra cứu.
+
 ## Số bán theo tuần từ danh mục TGDĐ
 
 - Lưu `totalSold` từ mọi trang `GetproductCateV2` của `/dtdd`, xác nhận số card thu được bằng `totalProduct` trước khi xuất bản. Lỗi hoặc thiếu trang phải làm hỏng lượt quét, không giữ dữ liệu cũ rồi đóng dấu mới.

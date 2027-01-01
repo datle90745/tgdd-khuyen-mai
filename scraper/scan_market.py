@@ -10,6 +10,7 @@ Mỗi máy ghi: giá gốc (giá gạch), giá online (giá bán), giá trị KM
 Lưu data/market.js (window.MARKET), giữ tối đa KEEP_SCANS đợt gần nhất; quét lại trong
 cùng ngày thì ghi đè đợt của ngày đó.
 """
+import csv
 import json
 import os
 import re
@@ -17,7 +18,7 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 from zoneinfo import ZoneInfo
 
 import requests
@@ -108,9 +109,10 @@ def request(method, url, *, headers=None, data=None, json_body=None, timeout=40)
 
 
 def row(retailer, brand, name, url, price, orig, kind=KM_NAME):
-    orig = orig if orig and orig > price else price
+    black_verified = bool(orig and orig > price)
+    orig = orig if black_verified else price
     return {"r": retailer, "b": brand, "n": " ".join(name.split()), "u": url,
-            "p": price, "o": orig, "k": kind}
+            "p": price, "o": orig, "k": kind, "black_verified": black_verified}
 
 
 TGDD_SOURCES = [
@@ -651,6 +653,105 @@ def scan_viettel():
     return rows
 
 
+def tgdd_path(url):
+    path = urlparse(url or "").path.lower().rstrip("/")
+    return path if path.startswith("/") else "/" + path
+
+
+def focus_black_prices(now):
+    """URL Master luôn thuộc quét PDP; giá chỉ lấy từ lượt vừa hoàn tất."""
+    master = {}
+    try:
+        with (ROOT / "scraper" / "products.csv").open(encoding="utf-8-sig", newline="") as file:
+            master = {tgdd_path(r["url"]): None for r in csv.DictReader(file) if r.get("url")}
+    except (OSError, KeyError):
+        pass
+    try:
+        latest_text = (ROOT / "data" / "latest.js").read_text(encoding="utf-8-sig")
+        m = re.search(r"window\.LATEST\s*=\s*(\{.*\});", latest_text, re.S)
+        latest = json.loads(m.group(1))
+        scan = json.loads((ROOT / "data" / "scans" /
+                           f"scan_{now.date().isoformat()}.json").read_text(encoding="utf-8-sig"))
+        at = datetime.fromisoformat(scan["scanned_at"])
+        if (scan["scanned_at"] != latest["scanned_at"] or
+                not -60 <= (now - at).total_seconds() <= 1200 or
+                (os.environ.get("GITHUB_RUN_ID") and latest.get("run_id") != os.environ["GITHUB_RUN_ID"])):
+            return master
+        master.update({tgdd_path(r.get("url")): r["rrp"] for r in scan["rows"]
+                       if r.get("status") == "active" and isinstance(r.get("rrp"), int) and
+                       r["rrp"] > 0 and r.get("url")})
+        return master
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return master
+
+
+def catalog_black_prices():
+    """Chỉ chấp nhận giá gạch duy nhất từ đầy đủ danh mục /dtdd, tỉnh Hà Nội."""
+    api = "https://api.thegioididong.com/gw/bus-tgdd-tmdt/api/Cate/GetproductCateV2"
+    prices, ids, urls = {}, set(), set()
+    total = None
+    try:
+        for index in range(100):
+            payload = {"pageIndex": index, "pageSize": 20, "provinceId": 1000,
+                       "urlCate": "/dtdd", "cateId": "42", "sortType": 3, "filters": []}
+            result = request("POST", api, json_body=payload,
+                             headers={"Origin": "https://www.thegioididong.com",
+                                      "Referer": "https://www.thegioididong.com/dtdd"}, timeout=25).json()
+            data = result.get("data") if result.get("code") == 0 else None
+            if not isinstance(data, dict) or not isinstance(data.get("products"), list) or \
+                    not isinstance(data.get("totalProduct"), int) or \
+                    not isinstance(data.get("remainingQuantity"), int):
+                raise ValueError("invalid category response")
+            if total is None:
+                total = data["totalProduct"]
+            if total <= 0 or total != data["totalProduct"] or not data["products"]:
+                raise ValueError("catalog changed or empty page")
+            for product in data["products"]:
+                sku, url = str(product.get("id") or ""), tgdd_path(product.get("url"))
+                if not sku.isdigit() or not url.startswith("/dtdd/") or sku in ids or url in urls:
+                    raise ValueError("duplicate or invalid catalog card")
+                ids.add(sku)
+                urls.add(url)
+                offered = [num(p.get("sysPrice")) for p in product.get("productPrices") or []
+                           if p.get("isCanBuy") is True and num(p.get("price")) > 0]
+                unique = {p for p in offered if p > 0}
+                if len(unique) == 1:
+                    prices[url] = unique.pop()
+            if data["remainingQuantity"] == 0:
+                if len(ids) != total:
+                    raise ValueError(f"incomplete catalog: {len(ids)}/{total}")
+                return prices
+        raise ValueError("category pagination did not finish")
+    except (RuntimeError, ValueError, KeyError, TypeError, AttributeError, requests.RequestException) as error:
+        print(f"  TGDĐ: Không xác minh được giá đen danh mục cho cảnh báo: {error}", flush=True)
+        return {}
+
+
+def market_rise_candidates(rows, previous, focus_prices, catalog_prices):
+    """Chỉ so hai giá đen thật; TGDĐ phải khớp thêm nguồn Hà Nội đúng URL."""
+    prices = previous.get("prices") or {}
+    verified = previous.get("black_verified") or {}
+    rises = []
+    for r in rows:
+        if r.get("r") == "FPT Shop" or not r.get("black_verified"):
+            continue
+        key = r["r"] + "|" + r["u"] + "|" + r["n"]
+        before = prices.get(key)
+        if not verified.get(key) or not isinstance(before, int) or r["o"] <= before:
+            continue
+        evidence = "explicit-black-both-scans"
+        if r["r"] == TGDD_NAME:
+            url = tgdd_path(r["u"])
+            if url in focus_prices:
+                continue  # Master List đã được quét PDP và ghi cảnh báo riêng.
+            if catalog_prices.get(url) != r["o"]:
+                continue  # HTML khác vùng/cũ hoặc SKU phụ chưa đối chứng: không kết luận tăng.
+            evidence = "catalog-hanoi-exact-url"
+        rises.append({"r": r["r"], "b": r["b"], "n": r["n"],
+                      "old": before, "new": r["o"], "u": r["u"], "evidence": evidence})
+    return rises
+
+
 def main():
     now = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh"))
     rows, report = [], {}
@@ -671,23 +772,22 @@ def main():
 
     # Dò giá gốc tăng so với lần quét trước (bất kể ngày nào).
     today, label, at = now.date().isoformat(), alerts.day_label(now), now.strftime("%H:%M")
-    old = {}
+    previous = {}
     if LAST_JSON.exists():
-        old = json.loads(LAST_JSON.read_text(encoding="utf-8-sig")).get("prices", {})
-    ups = []
-    for r in rows:
-        # Người dùng yêu cầu: Không check tăng giá từ web của FPT Shop nữa
-        if r.get("r") == "FPT Shop":
-            continue
-        key = r["r"] + "|" + r["u"] + "|" + r["n"]
-        before = old.get(key)
-        # Chống báo tăng giá ảo: loại trường hợp đợt trước mất giá gạch nên lưu nhầm giá KM (before == p hiện tại).
-        # Không dùng `before > r["p"]` vì khi RRP tăng mạnh (+10..25%), giá KM mới cũng vượt giá niêm yết cũ.
-        if before and r["o"] > before and before != r["p"]:
-            ups.append({"r": r["r"], "b": r["b"], "n": r["n"], "old": before, "new": r["o"]})
+        previous = json.loads(LAST_JSON.read_text(encoding="utf-8-sig"))
+    focus_prices = focus_black_prices(now)
+    # Danh mục chỉ cần mở khi có giá đen TGDĐ cần kiểm chứng; thất bại thì để trống cảnh báo.
+    market_tgdd = any(
+        r["r"] == TGDD_NAME and r.get("black_verified") and
+        previous.get("black_verified", {}).get(r["r"] + "|" + r["u"] + "|" + r["n"]) and
+        r["o"] > previous.get("prices", {}).get(r["r"] + "|" + r["u"] + "|" + r["n"], 0)
+        for r in rows)
+    catalog_prices = catalog_black_prices() if market_tgdd else {}
+    ups = market_rise_candidates(rows, previous, focus_prices, catalog_prices)
     alerts.record("market", today, at, ups)
     LAST_JSON.write_text(json.dumps({"day": today, "at": at,
-                                     "prices": {r["r"] + "|" + r["u"] + "|" + r["n"]: r["o"] for r in rows}},
+                                     "prices": {r["r"] + "|" + r["u"] + "|" + r["n"]: r["o"] for r in rows},
+                                     "black_verified": {r["r"] + "|" + r["u"] + "|" + r["n"]: r["black_verified"] for r in rows}},
                                     ensure_ascii=False), encoding="utf-8")
     print(f"Giá gốc tăng (toàn thị trường): {len(ups)}"
           + ("; " + "; ".join(f"{u['r']} {u['n']} {u['old']:,}→{u['new']:,}" for u in ups[:10]) if ups else ""),

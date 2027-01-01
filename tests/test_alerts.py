@@ -9,9 +9,51 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scraper"))
 
 import alerts
+import scan_market
 
 
 class PriceRiseDetectionTests(unittest.TestCase):
+    def test_market_rerun_discards_unverified_legacy_tgdd_alert(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            alerts_js = Path(tmp) / "alerts.js"
+            rises_js = Path(tmp) / "rises.js"
+            legacy = [{"source": "market", "day": "2027-01-01", "at": "09:00",
+                       "items": [{"r": "TGDĐ", "b": "OPPO", "n": "Reno16 Pro",
+                                  "old": 26_480_000, "new": 26_970_000}]}]
+            with (patch.object(alerts, "ALERTS_JS", alerts_js),
+                  patch.object(alerts, "RISES_JS", rises_js),
+                  patch.object(alerts, "load", return_value=legacy),
+                  patch.object(alerts, "filter_unregistered_rises", return_value=[])):
+                alerts.record("market", "2027-01-01", "12:00", [])
+            saved = json.loads(alerts_js.read_text(encoding="utf-8").split("=", 1)[1].strip().rstrip(";"))
+            self.assertEqual(saved[-1]["items"], [])
+
+    def test_market_rise_requires_two_explicit_black_prices_and_live_tgdd_url(self):
+        url = "https://www.thegioididong.com/dtdd/oppo-reno16-pro"
+        old = scan_market.row("TGDĐ", "OPPO", "Reno16 Pro", url, 23_350_000, 25_990_000)
+        new = scan_market.row("TGDĐ", "OPPO", "Reno16 Pro", url, 23_350_000, 26_480_000)
+        key = "TGDĐ|" + url + "|Reno16 Pro"
+        previous = {"prices": {key: old["o"]}, "black_verified": {key: True}}
+        self.assertEqual(len(scan_market.market_rise_candidates(
+            [new], previous, {}, {"/dtdd/oppo-reno16-pro": 26_480_000})), 1)
+        self.assertEqual(scan_market.market_rise_candidates(
+            [new], previous, {}, {"/dtdd/oppo-reno16-pro": 26_970_000}), [])
+        self.assertEqual(scan_market.market_rise_candidates(
+            [new], previous, {"/dtdd/oppo-reno16-pro": 26_480_000},
+            {"/dtdd/oppo-reno16-pro": 26_480_000}), [])  # PDP already covers Master
+        self.assertEqual(scan_market.market_rise_candidates(
+            [new], {"prices": {key: old["o"]}}, {},
+            {"/dtdd/oppo-reno16-pro": 26_480_000}), [])  # legacy baseline lacks proof
+        missing_black = scan_market.row("TGDĐ", "OPPO", "Reno16 Pro", url,
+                                        23_350_000, 0)
+        self.assertFalse(missing_black["black_verified"])
+        self.assertEqual(scan_market.market_rise_candidates(
+            [new], {"prices": {key: missing_black["o"]},
+                    "black_verified": {key: False}}, {},
+            {"/dtdd/oppo-reno16-pro": 26_480_000}), [])
+        self.assertEqual(scan_market.market_rise_candidates(
+            [missing_black], previous, {}, {"/dtdd/oppo-reno16-pro": 26_480_000}), [])
+
     def test_true_rises_not_blocked_by_ram_rom_or_cross_brand_collision(self):
         # Exact real-world cases from 2026-12-01 where RRP rose on TGDĐ:
         # - Find X9s 12GB/512GB (26.99M -> 31.99M) collided with Galaxy Z Flip8 5G 12GB/256GB (31.99M)

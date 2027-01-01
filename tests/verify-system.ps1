@@ -678,11 +678,18 @@ if ((Test-Path "data/latest.js") -and (Test-Path "data/scans.js")) {
         (@($latestObj.rows | Where-Object { $_.kind -eq 'pin' }).Count -eq 0)
     } "data/latest.js thieu bien the A7 Pro hoac van dung gia ghim tu dot cu"
 
-    Assert-Check "data/latest.js phai co 'V80 Lite 5G 6GB/256GB' (RRP 14.990.000) va 'V80 Lite 5G 6GB/128GB' (RRP 12.990.000) active" {
-        $latestText = Get-Content "data/latest.js" -Raw -Encoding UTF8
-        ($latestText -match '"model"\s*:\s*"V80 Lite 5G 6GB/256GB"[^}]*"rrp"\s*:\s*14990000' -and $latestText -match '"model"\s*:\s*"V80 Lite 5G 6GB/256GB"[^}]*"status"\s*:\s*"active"') -and
-        ($latestText -match '"model"\s*:\s*"V80 Lite 5G 6GB/128GB"[^}]*"rrp"\s*:\s*12990000' -and $latestText -match '"model"\s*:\s*"V80 Lite 5G 6GB/128GB"[^}]*"status"\s*:\s*"active"')
-    } "data/latest.js thieu hoac sai so lieu V80 Lite 5G"
+    Assert-Check "V80 Lite hai SKU phai rieng biet va PMH khop gia den/do moi nhat" {
+        $raw = (Get-Content "data/latest.js" -Raw -Encoding UTF8) -replace '^\s*/\*.*?\*/\s*', '' -replace '^\s*window\.LATEST\s*=\s*', ''
+        $obj = $raw.TrimEnd(" ;`r`n") | ConvertFrom-Json
+        $a = @($obj.rows | Where-Object { $_.model -eq 'V80 Lite 5G 6GB/256GB' })
+        $b = @($obj.rows | Where-Object { $_.model -eq 'V80 Lite 5G 6GB/128GB' })
+        ($a.Count -eq 1) -and ($b.Count -eq 1) -and
+        ($a[0].status -eq 'active') -and ($b[0].status -eq 'active') -and
+        ($a[0].rrp -gt $a[0].red) -and ($b[0].rrp -gt $b[0].red) -and
+        ($a[0].rrp -gt $b[0].rrp) -and
+        ($a[0].pmh -eq ($a[0].rrp - $a[0].red)) -and
+        ($b[0].pmh -eq ($b[0].rrp - $b[0].red))
+    } "V80 Lite thieu SKU, cao nham gia hoac PMH khong khop cap gia hien tai"
 
     Assert-Check "data/scans.js dot quet 26-Oct phai co 'V80 Lite 5G 6GB/256GB' va 'V80 Lite 5G 6GB/128GB' voi PMH 700.000" {
         $scansText = Get-Content "data/scans.js" -Raw -Encoding UTF8
@@ -700,16 +707,24 @@ if ((Test-Path "data/latest.js") -and (Test-Path "data/scans.js")) {
         $raw = (Get-Content "data/latest.js" -Raw -Encoding UTF8) -replace '^\s*/\*.*?\*/\s*', '' -replace '^\s*window\.LATEST\s*=\s*', ''
         $obj = $raw.TrimEnd(" ;`r`n") | ConvertFrom-Json
         $a08 = $obj.rows | Where-Object { $_.model -eq "A08 4GB/64GB" }
-        $a08 -and ($a08.rrp -ne 5590000) -and
+        $a08_128 = $obj.rows | Where-Object { $_.model -in @('A08 4GB/128GB', 'A08 4+128GB') }
+        $a08 -and $a08_128 -and ($a08.rrp -lt $a08_128.rrp) -and
         (($a08.status -eq "error" -and $null -eq $a08.pmh) -or
-         ($a08.status -eq "active" -and $a08.rrp -eq 4790000))
+         ($a08.status -eq "active" -and $a08.rrp -gt 0 -and $a08.red -gt 0 -and
+          $a08.pmh -eq ($a08.rrp - $a08.red)))
     } "A08 4GB/64GB bi nham gia bien the hoac chua xac minh ma van hien PMH"
 
-    Assert-Check "data/alerts.js va data/rises.js tuyet doi khong bao tang gia ao cho A08 4GB/64GB" {
-        $alertsText = Get-Content "data/alerts.js" -Raw -Encoding UTF8
-        $risesText = Get-Content "data/rises.js" -Raw -Encoding UTF8
-        ($alertsText -notmatch "A08 4GB/64GB") -and ($risesText -notmatch "A08 4GB/64GB")
-    } "alerts.js hoac rises.js van con chua bao tang gia ao A08 4GB/64GB"
+    Assert-Check "A08 4GB/64GB khong duoc bao tang len gia den cua bien the 128GB" {
+        $raw = (Get-Content "data/latest.js" -Raw -Encoding UTF8) -replace '^\s*/\*.*?\*/\s*', '' -replace '^\s*window\.LATEST\s*=\s*', ''
+        $obj = $raw.TrimEnd(" ;`r`n") | ConvertFrom-Json
+        $sibling = ($obj.rows | Where-Object { $_.model -in @('A08 4GB/128GB', 'A08 4+128GB') }).rrp
+        $alertsRaw = (Get-Content 'data/alerts.js' -Raw -Encoding UTF8) -replace '^\s*/\*.*?\*/\s*', '' -replace '^\s*window\.ALERTS\s*=\s*', ''
+        $entries = $alertsRaw.TrimEnd(" ;`r`n") | ConvertFrom-Json
+        $bad = @($entries | ForEach-Object { $_.items } | Where-Object {
+            $_.r -eq 'TGDĐ' -and $_.n -eq 'A08 4GB/64GB' -and $_.new -eq $sibling
+        })
+        ($sibling -gt 0) -and ($bad.Count -eq 0)
+    } "A08 ban 64GB bi ghi nham gia den cua ban 128GB trong canh bao"
     Assert-Check "data/alerts.js va data/rises.js tuyet doi khong bao tang gia ao cho Galaxy A18" {
         $alertsText = Get-Content "data/alerts.js" -Raw -Encoding UTF8
         $risesText = Get-Content "data/rises.js" -Raw -Encoding UTF8
@@ -769,26 +784,16 @@ if ((Test-Path "data/latest.js") -and (Test-Path "data/scans.js")) {
     # Bai hoc: gia BAN thay doi theo flash sale nen khong the ghim. Thu on dinh la gia NIEM
     # YET (`o`) - no phai khop RRP chuan cua chinh model do. Cao nham sang ban khac thi `o`
     # cung sai theo, nen kiem `o` van bat duoc dung lop loi ban dau.
-    # Lay RRP chuan tu data.js chu khong viet cung so.
-    Assert-Check "data/market.js: gia NIEM YET cua FPT cho Galaxy A18 6GB/128GB phai khop RRP chuan" {
-        $dtText = Get-Content "data/data.js" -Raw -Encoding UTF8
-        $mRrp = [regex]::Match($dtText, '"model"\s*:\s*"Galaxy A18 6GB/128GB"\s*,\s*"rrp"\s*:\s*(\d+)')
-        if (-not $mRrp.Success) {
-            $scText = Get-Content "data/scans.js" -Raw -Encoding UTF8
-            $mRrp = [regex]::Match($scText, '"model"\s*:\s*"Galaxy A18 6GB/128GB"\s*,\s*"rrp"\s*:\s*(\d+)')
-        }
-        if (-not $mRrp.Success) { return $false }   # khong tra duoc RRP chuan thi khong khang dinh mo
-        $chuan = [int]$mRrp.Groups[1].Value
+    # Market chi giu cac dot gan nhat; gia den cua FPT co the thay doi sau 23-Nov.
+    Assert-Check "data/market.js: FPT A18 6GB/128GB ghi dung URL SKU va cap gia den/do" {
         $mktText = Get-Content "data/market.js" -Raw -Encoding UTF8
         $raw = $mktText -replace '^\s*/\*.*?\*/\s*', '' -replace '^\s*window\.MARKET\s*=\s*', ''
         $mktObj = $raw.TrimEnd(" ;`r`n") | ConvertFrom-Json
-        $dong = @()
-        foreach ($s in $mktObj.scans) {
-            $dong += @($s.rows | Where-Object { $_.r -eq "FPT Shop" -and $_.n -like "*A18*6GB*128GB*" })
-        }
-        # Khong dot nao con dong do thi khong khang dinh mo, nhung market.js phai con du lieu.
-        ($mktObj.scans.Count -gt 0) -and (@($dong | Where-Object { $_.o -ne $chuan }).Count -eq 0)
-    } "data/market.js co dot ghi gia NIEM YET cua FPT cho Galaxy A18 6GB/128GB khac RRP chuan trong data.js - dau hieu cao nham sang bien the khac"
+        $dong = @($mktObj.scans | ForEach-Object { $_.rows } | Where-Object { $_.r -eq 'FPT Shop' -and $_.n -like '*A18*6GB*128GB*' })
+        ($mktObj.scans.Count -gt 0) -and (@($dong | Where-Object {
+            $_.u -match '/samsung-galaxy-a18\?sku=\d+' -and $_.o -ge $_.p -and $_.p -gt 0
+        }).Count -eq $dong.Count)
+    } "FPT A18 co dong sai URL SKU hoac gia den thap hon gia do"
 
     Assert-Check "data/market.js quet 27-Oct phai co CellphoneS ban Samsung Galaxy A17 8GB 128GB dung 5.490.000 (khong bi 5.690.000)" {
         $mktText = Get-Content "data/market.js" -Raw -Encoding UTF8
@@ -862,7 +867,8 @@ if ((Test-Path "data/latest.js") -and (Test-Path "data/scans.js")) {
         $raw = $raw.TrimEnd(" ;`r`n")
         $ltObj = $raw | ConvertFrom-Json
         $a6 = $ltObj.rows | Where-Object { $_.model -eq "A6 8GB/256GB" }
-        $a6 -and ($a6.rrp -eq 11990000) -and ($a6.pmh -eq ($a6.rrp - $a6.red)) -and ($a6.rule -eq "den_tru_do")
+        $a6 -and ($a6.status -eq 'active') -and ($a6.rrp -gt $a6.red) -and
+        ($a6.pmh -eq ($a6.rrp - $a6.red)) -and ($a6.rule -eq "den_tru_do")
     } "data/latest.js sai thong so gia / PMH cua OPPO A6 8GB/256GB"
 }
 
@@ -1050,6 +1056,8 @@ try {
     $latestRows = (ConvertFrom-Json $latestJson).rows
     $redmiLatest = $latestRows | Where-Object { $_.model -eq 'Redmi 17 4G 6GB/256GB' } | Select-Object -First 1
     $a18Latest = $latestRows | Where-Object { $_.model -eq 'A18 8GB/128GB' } | Select-Object -First 1
+    $v80Latest256 = $latestRows | Where-Object { $_.model -eq 'V80 Lite 5G 6GB/256GB' } | Select-Object -First 1
+    $v80Latest128 = $latestRows | Where-Object { $_.model -eq 'V80 Lite 5G 6GB/128GB' } | Select-Object -First 1
     $viCulture = [cultureinfo]::GetCultureInfo('vi-VN')
     foreach ($dcf in $domCheckFiles) {
         $fullDcf = (Get-Item $dcf).FullName
@@ -1069,14 +1077,16 @@ try {
 
             Assert-Check "DOM E2E: $dcf phai render rieng biet V80 Lite 5G 6GB/256GB (Gia offline hop le, khong de trong)" {
                 $v80_256.Success -and 
-                ($v80_256.Groups[1].Value -match '14\.990\.000') -and 
+                ($v80Latest256.status -eq 'active') -and
+                ($v80_256.Groups[1].Value -match [regex]::Escape(([int]$v80Latest256.rrp).ToString('N0',$viCulture))) -and
                 ($v80_256.Groups[1].Value -notmatch '<td>–</td>\s*<td>–</td>')
 
             } "$dcf bi loi thieu so lieu hoac khong render cho V80 Lite 5G 6GB/256GB"
 
             Assert-Check "DOM E2E: $dcf phai render rieng biet V80 Lite 5G 6GB/128GB (Gia offline hop le, khong de trong)" {
                 $v80_128.Success -and 
-                ($v80_128.Groups[1].Value -match '12\.990\.000') -and 
+                ($v80Latest128.status -eq 'active') -and
+                ($v80_128.Groups[1].Value -match [regex]::Escape(([int]$v80Latest128.rrp).ToString('N0',$viCulture))) -and
                 ($v80_128.Groups[1].Value -notmatch '<td>–</td>\s*<td>–</td>')
 
             } "$dcf bi loi thieu so lieu hoac khong render cho V80 Lite 5G 6GB/128GB"
