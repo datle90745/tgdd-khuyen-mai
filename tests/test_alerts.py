@@ -14,6 +14,26 @@ import scan_tgdd
 
 
 class PriceRiseDetectionTests(unittest.TestCase):
+    def test_market_legacy_viettel_alert_and_rise_are_retracted(self):
+        day = "2027-01-01"
+        legacy = {"r": "Viettel Store", "n": "C85", "old": 6_290_000, "new": 6_410_000}
+        proven = {"r": "Viettel Store", "n": "Y05", "old": 4_000_000,
+                  "new": 4_200_000, "evidence": "explicit-black-both-scans"}
+        with tempfile.TemporaryDirectory() as tmp:
+            alerts_js, rises_js = Path(tmp) / "alerts.js", Path(tmp) / "rises.js"
+            alerts_js.write_text("window.ALERTS = " + json.dumps([
+                {"source": "market", "day": day, "items": [legacy, proven]}
+            ]) + ";", encoding="utf-8")
+            rises_js.write_text("window.RISE_AUTO = " + json.dumps([
+                ["T1", "REALME", legacy["n"], legacy["old"], legacy["new"], day, 1.9, "Viettel Store"],
+                ["T1", "VIVO", proven["n"], proven["old"], proven["new"], day, 5.0, "Viettel Store",
+                 {"evidence": proven["evidence"]}],
+            ]) + ";", encoding="utf-8")
+            with (patch.object(alerts, "ALERTS_JS", alerts_js), patch.object(alerts, "RISES_JS", rises_js)):
+                self.assertEqual(alerts.discard_unverified_market_rises(day), 2)
+                self.assertEqual(alerts.load()[0]["items"], [proven])
+                self.assertEqual(len(alerts.load_rises()), 1)
+
     def test_c85_false_legacy_alert_and_auto_rise_are_retracted(self):
         day = "2027-01-01"
         false_item = {"r": "TGDĐ", "n": "C85 Pro 8GB/256GB",
@@ -149,7 +169,8 @@ class PriceRiseDetectionTests(unittest.TestCase):
                 alerts.record("tgdd-86", "2026-12-01", "08:01", [dict(x) for x in first_items])
                 # Third run of market with empty items (after market_last.json updated)
                 alerts.record("market", "2026-12-01", "00:51", [
-                    {"r": "CellphoneS", "b": "OPPO", "n": "OPPO Find X9s 12GB 512GB", "old": 26990000, "new": 31990000}
+                    {"r": "CellphoneS", "b": "OPPO", "n": "OPPO Find X9s 12GB 512GB", "old": 26990000, "new": 31990000,
+                     "evidence": "explicit-black-both-scans"}
                 ])
                 alerts.record("market", "2026-12-01", "08:18", [])
 

@@ -1123,10 +1123,10 @@ const RISE_RAW = (()=>{
       `${e.day}|${x.n}|${x.old}|${x.new}`)));
   const auto = (Array.isArray(window.RISE_AUTO) ? window.RISE_AUTO : []).filter(r => {
     if((r[7]||"")==="FPT Shop") return false;
-    // Các dòng market TGDĐ 01-01 cũ chưa lưu URL/bằng chứng; không gộp vào
-    // kết luận tăng giá khi lượt quét PDP đúng SKU không xác nhận cùng cặp giá.
-    if(r[7]==='TGDĐ'&&r[5]>='2027-01-01'&&!r[8]?.evidence)
-      return focusEvidence.has(`${r[5]}|${r[2]}|${r[3]}|${r[4]}`);
+    // Các dòng market 01-01 cũ chưa lưu bằng chứng; không gộp vào kết luận tăng.
+    // Riêng TGDĐ giữ cặp giá đã được lượt quét PDP đúng SKU xác nhận.
+    if(r[5]>='2027-01-01'&&!r[8]?.evidence)
+      return r[7]==='TGDĐ'&&focusEvidence.has(`${r[5]}|${r[2]}|${r[3]}|${r[4]}`);
     return true;
   });
   // Kênh nằm trong khoá: cùng một máy tăng ở nhiều kênh là nhiều dòng, không phải trùng.
@@ -1186,7 +1186,7 @@ function riseAlertBox(){
   const seenToday = new Set();
   items = items.filter(x => {
     if ((x.r||"") === "FPT Shop" || x.n === "A08 4GB/64GB" ||
-        (x.alertSource==='market'&&x.r==='TGDĐ'&&!x.evidence) ||
+        (x.alertSource==='market'&&!x.evidence) ||
         vatTransitionLike(lastDay,x.old,x.new)) return false;
     const nk = normKey(x.b, x.n, x.old, x.new);
     if (baseNorm.has(nk)) return false;

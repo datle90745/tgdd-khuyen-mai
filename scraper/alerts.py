@@ -106,6 +106,43 @@ def discard_unverified_master_baselines(day, baselines):
     return removed
 
 
+def discard_unverified_market_rises(day):
+    """Dọn kết luận market đời cũ không lưu cặp giá đen đã xác minh."""
+    entries = load()
+    legacy = set()
+    focus = {
+        (it.get("r"), it.get("n"), it.get("old"), it.get("new"))
+        for entry in entries if entry.get("day") == day and entry.get("source") == "tgdd-86"
+        for it in (entry.get("items") or [])
+    }
+    for entry in entries:
+        if entry.get("day") != day or entry.get("source") != "market":
+            continue
+        items = entry.get("items") or []
+        legacy.update((it.get("r"), it.get("n"), it.get("old"), it.get("new"))
+                      for it in items if not it.get("evidence"))
+        entry["items"] = [it for it in items if it.get("evidence")]
+    if not legacy:
+        return 0
+    unproved = legacy - focus
+    ALERTS_JS.write_text(
+        "/* Tự sinh bởi bộ quét, đừng sửa tay. Các lần giá đen tăng theo từng ngày quét. */\n"
+        "window.ALERTS = " + json.dumps(entries, ensure_ascii=False) + ";\n", encoding="utf-8")
+    rises = load_rises()
+    kept_rises = [r for r in rises if not (
+        len(r) >= 8 and r[5] == day and
+        (r[7], r[2], r[3], r[4]) in unproved and
+        (len(r) < 9 or not isinstance(r[8], dict) or not r[8].get("evidence")))]
+    if len(kept_rises) != len(rises):
+        RISES_JS.write_text(
+            "/* Tự sinh bởi bộ quét, đừng sửa tay. Các lần tăng giá đen do quét phát hiện. */\n"
+            "window.RISE_AUTO = " + json.dumps(kept_rises, ensure_ascii=False) + ";\n",
+            encoding="utf-8")
+    removed = len(legacy) + len(rises) - len(kept_rises)
+    print(f"Đã rút {removed} kết luận market thiếu bằng chứng giá đen ({day}).", flush=True)
+    return removed
+
+
 def _norm_tokens(name):
     t = (name or "").lower()
     for w in ("samsung", "galaxy", "apple", "iphone", "oppo", "xiaomi", "redmi", "poco", "vivo", "realme"):
@@ -392,13 +429,15 @@ def record(source, day, at, items):
     không xoá mất cảnh báo tăng giá đã phát hiện ở lượt quét trước.
     """
     clean_items = filter_unregistered_rises(items, exclude_day=day)
+    if source == "market":
+        discard_unverified_market_rises(day)
     record_rises(day, clean_items)
     existing = load()
     prev_same_day = [
         it for e in existing
         if e.get("source") == source and e.get("day") == day
         for it in (e.get("items") or [])
-        if not (source == "market" and it.get("r") == "TGDĐ" and not it.get("evidence"))
+        if not (source == "market" and not it.get("evidence"))
     ]
     merged = []
     seen_keys = set()
