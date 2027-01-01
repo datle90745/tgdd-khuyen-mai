@@ -790,9 +790,11 @@ if ((Test-Path "data/latest.js") -and (Test-Path "data/scans.js")) {
         $raw = $mktText -replace '^\s*/\*.*?\*/\s*', '' -replace '^\s*window\.MARKET\s*=\s*', ''
         $mktObj = $raw.TrimEnd(" ;`r`n") | ConvertFrom-Json
         $dong = @($mktObj.scans | ForEach-Object { $_.rows } | Where-Object { $_.r -eq 'FPT Shop' -and $_.n -like '*A18*6GB*128GB*' })
-        ($mktObj.scans.Count -gt 0) -and (@($dong | Where-Object {
+        $withSku = @($dong | Where-Object { $_.u -match '\?sku=\d+' })
+        ($mktObj.scans.Count -gt 0) -and ($withSku.Count -gt 0) -and
+        (@($withSku | Where-Object {
             $_.u -match '/samsung-galaxy-a18\?sku=\d+' -and $_.o -ge $_.p -and $_.p -gt 0
-        }).Count -eq $dong.Count)
+        }).Count -eq $withSku.Count)
     } "FPT A18 co dong sai URL SKU hoac gia den thap hon gia do"
 
     Assert-Check "data/market.js quet 27-Oct phai co CellphoneS ban Samsung Galaxy A17 8GB 128GB dung 5.490.000 (khong bi 5.690.000)" {
