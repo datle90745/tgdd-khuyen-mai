@@ -1977,6 +1977,15 @@ def main():
     ups = []
     if previous:
         old = {r["model"]: r for r in previous_rows if r.get("status") == "active"}
+        unverified_baselines = {
+            (r["model"], old[r["model"]]["rrp"]) for r in rows
+            if r.get("status") == "active" and r["model"] in old and
+            old[r["model"]].get("url") == r.get("url") and
+            isinstance(old[r["model"]].get("rrp"), int) and
+            isinstance(old[r["model"]].get("red"), int) and
+            old[r["model"]]["rrp"] == old[r["model"]]["red"]
+        }
+        alerts.discard_unverified_master_baselines(today, unverified_baselines)
         base_rrp_map = alerts.load_base_rrp_map()
         for r in rows:
             if r.get("status") != "active":

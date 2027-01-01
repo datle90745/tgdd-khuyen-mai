@@ -14,6 +14,27 @@ import scan_tgdd
 
 
 class PriceRiseDetectionTests(unittest.TestCase):
+    def test_c85_false_legacy_alert_and_auto_rise_are_retracted(self):
+        day = "2027-01-01"
+        false_item = {"r": "TGDĐ", "n": "C85 Pro 8GB/256GB",
+                      "old": 7_230_000, "new": 7_840_000}
+        true_item = {"r": "TGDĐ", "n": "Redmi 17 5G 4GB/128GB",
+                     "old": 6_490_000, "new": 7_490_000}
+        with tempfile.TemporaryDirectory() as tmp:
+            alerts_js, rises_js = Path(tmp) / "alerts.js", Path(tmp) / "rises.js"
+            alerts_js.write_text("window.ALERTS = " + json.dumps([
+                {"source": "tgdd-86", "day": day, "items": [false_item, true_item]}
+            ]) + ";", encoding="utf-8")
+            rises_js.write_text("window.RISE_AUTO = " + json.dumps([
+                ["T1", "REALME", false_item["n"], false_item["old"], false_item["new"], day, 8.4, "TGDĐ"],
+                ["T1", "XIAOMI", true_item["n"], true_item["old"], true_item["new"], day, 15.4, "TGDĐ"],
+            ]) + ";", encoding="utf-8")
+            with (patch.object(alerts, "ALERTS_JS", alerts_js), patch.object(alerts, "RISES_JS", rises_js)):
+                self.assertEqual(alerts.discard_unverified_master_baselines(
+                    day, {(false_item["n"], false_item["old"])}), 2)
+                self.assertEqual(alerts.load()[0]["items"], [true_item])
+                self.assertEqual(len(alerts.load_rises()), 1)
+
     def test_master_c85_fallback_red_is_not_historical_black_price(self):
         url = "https://www.thegioididong.com/dtdd/realme-c85-pro"
         old = {"model": "C85 Pro 8GB/256GB", "url": url, "status": "active",

@@ -75,6 +75,37 @@ def load_rises():
     return json.loads(match.group(1)) if match else []
 
 
+def discard_unverified_master_baselines(day, baselines):
+    """Rút các kết luận cũ có mốc `rrp=red`; giữ nguyên snapshot giá gốc."""
+    if not baselines:
+        return 0
+    entries = load()
+    removed = 0
+    for entry in entries:
+        if entry.get("day") != day or entry.get("source") != "tgdd-86":
+            continue
+        items = entry.get("items") or []
+        kept = [it for it in items if (it.get("n"), it.get("old")) not in baselines]
+        removed += len(items) - len(kept)
+        entry["items"] = kept
+    if removed:
+        ALERTS_JS.write_text(
+            "/* Tự sinh bởi bộ quét, đừng sửa tay. Các lần giá đen tăng theo từng ngày quét. */\n"
+            "window.ALERTS = " + json.dumps(entries, ensure_ascii=False) + ";\n", encoding="utf-8")
+    rises = load_rises()
+    kept_rises = [r for r in rises if not (len(r) >= 8 and r[5] == day and
+                  r[7] == "TGDĐ" and (r[2], r[3]) in baselines)]
+    removed += len(rises) - len(kept_rises)
+    if len(kept_rises) != len(rises):
+        RISES_JS.write_text(
+            "/* Tự sinh bởi bộ quét, đừng sửa tay. Các lần tăng giá đen do quét phát hiện. */\n"
+            "window.RISE_AUTO = " + json.dumps(kept_rises, ensure_ascii=False) + ";\n",
+            encoding="utf-8")
+    if removed:
+        print(f"Đã rút {removed} kết luận tăng giá đen thiếu mốc giá gạch ({day}).", flush=True)
+    return removed
+
+
 def _norm_tokens(name):
     t = (name or "").lower()
     for w in ("samsung", "galaxy", "apple", "iphone", "oppo", "xiaomi", "redmi", "poco", "vivo", "realme"):
