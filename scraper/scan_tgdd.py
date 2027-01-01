@@ -1823,6 +1823,19 @@ def write_links_js(all_products):
         encoding="utf-8")
 
 
+def black_price_rise(prior, current):
+    """Hai giá gạch có chứng cứ tối thiểu từ đúng SKU, không dùng rrp=red fallback."""
+    if not prior or not current or prior.get("status") != "active" or current.get("status") != "active":
+        return False
+    if not prior.get("url") or prior["url"] != current.get("url") or prior.get("model") != current.get("model"):
+        return False
+    before, after = prior.get("rrp"), current.get("rrp")
+    old_red, new_red = prior.get("red"), current.get("red")
+    return (isinstance(before, int) and isinstance(after, int) and
+            isinstance(old_red, int) and isinstance(new_red, int) and
+            before > old_red > 0 and after > new_red > 0 and after > before)
+
+
 def main():
     now = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh"))
     parser = argparse.ArgumentParser(description="Quét PMH của các SKU đang theo dõi trên TGDĐ.")
@@ -1969,10 +1982,10 @@ def main():
             if r.get("status") != "active":
                 continue
             prior = old.get(r["model"])
-            if not prior or prior.get("url") != r.get("url"):
-                continue
-            before, after = prior.get("rrp"), r.get("rrp")
-            if before and after and after > before:
+            # Khi trang không công bố giá gạch, parser giữ rrp=red để tính PMH.
+            # Giá đó không đủ làm mốc so sánh tăng giá đen (C85 Pro 31-Dec).
+            if black_price_rise(prior, r):
+                before, after = prior["rrp"], r["rrp"]
                 base_rrp = base_rrp_map.get(r["model"])
                 # Nếu giá sau <= RRP chuẩn trong catalogue data.js, đó là phục hồi sau lỗi quét cũ, không phải tăng giá
                 if base_rrp and after <= base_rrp:

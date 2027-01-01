@@ -3,6 +3,7 @@
 ## Đối chiếu tăng giá đen
 
 - Chỉ kết luận tăng giá đen khi cả giá trước và giá sau là giá niêm yết/gạch được nguồn công bố rõ ràng, cùng kênh và cùng URL SKU. Giá bán đỏ dùng thay khi thiếu giá gạch chỉ phục vụ hiển thị, không được làm mốc phát hiện tăng giá.
+- Với snapshot Master cũ chưa lưu cờ bằng chứng riêng, `rrp = red` được coi là mốc không đủ chứng cứ tăng giá; chỉ so cặp có `rrp > red` ở cả hai đợt. Trường hợp không giảm giá có thể bỏ sót một lần đổi giá, nhưng không biến giá bán đỏ thành giá đen lịch sử.
 - Với TGDĐ, cảnh báo của danh mục toàn thị trường phải khớp giá đen của đúng URL trong danh mục Hà Nội ở cùng lượt quét. SKU Master List dùng lượt quét trang chi tiết riêng; không đếm lặp từ danh mục thị trường. Không đối chứng được thì để chưa xác minh, không khẳng định tăng.
 - Lần đổi giá lịch sử và giá đen của lượt quét gần nhất là hai số khác nhau. Bảng lịch sử phải ghi rõ mốc và kênh; không được gọi giá sau lần đổi cuối là “giá hiện tại”.
 - Những biến động ngày 01-01-2027 gần tỷ lệ 110/108 được đặt riêng là “trùng tỷ lệ chuyển VAT”, không tự quy kết nguyên nhân cho từng SKU và không trộn vào thống kê tăng giá riêng của model. Dữ liệu lịch sử vẫn được giữ để tra cứu.
